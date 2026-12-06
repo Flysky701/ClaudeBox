@@ -111,7 +111,6 @@ public final class HomeActivity extends Activity {
     private Page page = Page.SPACE, renderedPage;
     private CageTheme theme;
     private LinearLayout body;
-    private LinearLayout spaceOverview;
     private LinearLayout homeApps;
     private TextView accountShortcutCaption;
     private View homeSearchToggle;
@@ -291,7 +290,13 @@ public final class HomeActivity extends Activity {
                 }
                 if (page == Page.SPACE && status.isEmpty()) {
                     updateWorkLabel();
-                    updateSpaceOverview();
+                    if (accountShortcutCaption != null) {
+                        String summary = accountShortcutSummary();
+                        accountShortcutCaption.setText(summary);
+                        if (accountShortcutCaption.getParent() instanceof View) {
+                            ((View) accountShortcutCaption.getParent()).setContentDescription("Google 账户，" + summary);
+                        }
+                    }
                     appRows(homeApps, false);
                 } else render();
             });
@@ -329,10 +334,7 @@ public final class HomeActivity extends Activity {
                 live = snapshot;
                 if (before.vpn == State.PASSED && live.vpn != State.PASSED) invalidateConsent();
                 if (live.sameStatus(before) && (before.startedAt >= 0) == (live.startedAt >= 0)) return;
-                if (page == Page.SPACE) {
-                    updateWorkLabel();
-                    updateSpaceOverview();
-                }
+                if (page == Page.SPACE) updateWorkLabel();
                 if (page == Page.EXIT || page == Page.CHECKS || page == Page.SETTINGS || page == Page.GUIDE) render();
             });
         });
@@ -432,7 +434,6 @@ public final class HomeActivity extends Activity {
     private void render() {
         rememberScroll();
         renderedPage = page;
-        spaceOverview = null;
         accountShortcutCaption = null;
         homeApps = null;
         homeSearchToggle = null;
@@ -545,10 +546,7 @@ public final class HomeActivity extends Activity {
 
     private void spacePage() {
         body.addView(text("我的空间", 28, theme.ink, true));
-        gap(body, 14);
-        spaceOverview = panel(body);
-        updateSpaceOverview();
-        gap(body, 14);
+        gap(body, 20);
         boolean stacked = getResources().getConfiguration().screenWidthDp < 360
                 || getResources().getConfiguration().fontScale >= 1.3f;
         LinearLayout shortcuts = stacked ? column() : row();
@@ -566,141 +564,6 @@ public final class HomeActivity extends Activity {
     private String accountShortcutSummary() {
         if (!accountsKnown) return "商店账号与 microG";
         return googleAccounts.isEmpty() ? "尚未添加账户" : "已登录 " + googleAccounts.size() + " 个账户";
-    }
-
-    private void updateSpaceOverview() {
-        if (spaceOverview == null || page != Page.SPACE) return;
-        spaceOverview.removeAllViews();
-
-        Tone vpnTone;
-        String vpnPill, vpnDetail;
-        if (live.startedAt < 0) {
-            vpnTone = Tone.WARNING;
-            vpnPill = "检测中";
-            vpnDetail = "正在读取系统网络与权限状态";
-        } else if (live.permissions == State.FAILED) {
-            vpnTone = Tone.DANGER;
-            vpnPill = "权限异常";
-            vpnDetail = "宿主存在受限权限，已暂停启动";
-        } else if (live.vpn == State.PASSED) {
-            vpnTone = Tone.SUCCESS;
-            vpnPill = "已覆盖";
-            vpnDetail = "权限正常 · 来宾流量走当前 VPN";
-        } else if (live.vpn == State.FAILED) {
-            vpnTone = Tone.DANGER;
-            vpnPill = "未覆盖";
-            vpnDetail = "未检测到覆盖本应用的活动 VPN";
-        } else {
-            vpnTone = Tone.WARNING;
-            vpnPill = "待确认";
-            vpnDetail = "未能确认活动 VPN 通道状态";
-        }
-        overviewRow(spaceOverview, "lock", "VPN 覆盖", vpnDetail, vpnPill, vpnTone, () -> go(Page.CHECKS));
-
-        GuestRegionProfile profile = GuestRegionProfile.read(this);
-        String exitLabel = ExitBinding.label(this);
-        Tone exitTone;
-        String exitPill;
-        if ("需重新绑定".equals(exitLabel)) {
-            exitTone = Tone.DANGER;
-            exitPill = "需重绑";
-        } else if (live.startedAt < 0) {
-            exitTone = "已绑定".equals(exitLabel) ? Tone.WARNING : Tone.NEUTRAL;
-            exitPill = exitLabel;
-        } else if (live.exit == ExitBinding.Status.VERIFIED) {
-            exitTone = Tone.SUCCESS;
-            exitPill = "已核对";
-        } else if (live.exit == ExitBinding.Status.PENDING) {
-            exitTone = Tone.WARNING;
-            exitPill = "待核对";
-        } else {
-            exitTone = Tone.NEUTRAL;
-            exitPill = "未绑定";
-        }
-        String exitDetail = profile.zone + " · " + regionLanguage(profile);
-        overviewRow(spaceOverview, "globe", "出口与时区", exitDetail, exitPill, exitTone,
-                () -> openPage(Page.EXIT));
-
-        Tone checkTone;
-        String checkPill, checkDetail;
-        if (runningCheck) {
-            checkTone = Tone.ACCENT;
-            checkPill = "检查中";
-            checkDetail = "正在空间内实测各项隔离指标…";
-        } else if (admitted()) {
-            checkTone = Tone.SUCCESS;
-            checkPill = "缓存放行";
-            checkDetail = "同环境复用 " + checkReuseHours() + " 小时 · 可直接启动";
-        } else if (currentReport() && report.allPassed()) {
-            checkTone = Tone.SUCCESS;
-            checkPill = "已通过";
-            checkDetail = "通过 " + report.count(State.PASSED) + " 项 · " + report.location;
-        } else if (currentReport()) {
-            int failed = report.count(State.FAILED);
-            int unknown = report.count(State.UNKNOWN);
-            checkTone = failed > 0 ? Tone.DANGER : Tone.WARNING;
-            checkPill = failed > 0 ? "未通过 " + failed : "待确认 " + unknown;
-            checkDetail = "通过 " + report.count(State.PASSED) + " · 未通过 " + failed + " · 未确认 " + unknown;
-        } else if (report != null && report.error != null) {
-            checkTone = Tone.DANGER;
-            checkPill = "未完成";
-            checkDetail = "上次自检未完成，点击重新检查";
-        } else if (report != null) {
-            checkTone = Tone.WARNING;
-            checkPill = "需重检";
-            checkDetail = "上次记录已过期或环境已变化";
-        } else {
-            checkTone = Tone.WARNING;
-            checkPill = "待自检";
-            checkDetail = "启动前将在空间内实测隔离与路由";
-        }
-        overviewRow(spaceOverview, "shield", "启动自检", checkDetail, checkPill, checkTone,
-                () -> go(Page.CHECKS));
-
-        if (accountShortcutCaption != null) {
-            accountShortcutCaption.setText(accountShortcutSummary());
-        }
-    }
-
-    private void overviewRow(LinearLayout parent, String symbol, String title, String detail,
-            String pillText, Tone tone, Runnable action) {
-        if (parent.getChildCount() != 0) insetDivider(parent, 58, 14);
-        LinearLayout entry = row();
-        entry.setMinimumHeight(dp(56));
-        entry.setPadding(dp(14), dp(11), dp(12), dp(11));
-
-        FrameLayout badge = new FrameLayout(this);
-        badge.setBackground(shape(toneFill(tone), 10, false));
-        badge.addView(new LineIcon(this, symbol, toneColor(tone)),
-                new FrameLayout.LayoutParams(dp(17), dp(17), Gravity.CENTER));
-        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(dp(32), dp(32));
-        badgeParams.setMarginEnd(dp(12));
-        entry.addView(badge, badgeParams);
-
-        LinearLayout labels = column();
-        TextView name = text(title, 14, theme.ink, true);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        labels.addView(name);
-        TextView sub = text(detail, 12, theme.muted, false);
-        sub.setMaxLines(2);
-        sub.setEllipsize(TextUtils.TruncateAt.END);
-        labels.addView(sub);
-        entry.addView(labels, weight());
-
-        View pill = statusPill(pillText, tone, true);
-        LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(-2, -2);
-        pillParams.setMarginStart(dp(8));
-        entry.addView(pill, pillParams);
-
-        View chevron = icon("chevron", 14, theme.muted);
-        LinearLayout.LayoutParams arrowParams = new LinearLayout.LayoutParams(dp(14), dp(14));
-        arrowParams.setMarginStart(dp(6));
-        entry.addView(chevron, arrowParams);
-
-        entry.setContentDescription(title + "，" + pillText + "，" + detail);
-        touchRow(entry, action);
-        parent.addView(entry);
     }
 
     private void updateWorkLabel() {
