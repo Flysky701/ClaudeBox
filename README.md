@@ -103,13 +103,14 @@ flowchart TD
 
 | 能力 / 模块 | 适用范围与门禁 | 当前状态与验证边界 |
 | --- | --- | --- |
-| **隐私隔离栈与子进程预加载** | Android 14–16（API 34–36）· ARM64 (`arm64-v8a`) | 已在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 上通过 4 层隐私隔离激活与 15/15 空间自检（0 崩溃）；**Android 14 / 15 及更多 OEM 机型待真机实测** |
-| **Chromium WebView 时区隔离** | Android 13+（API 33+）· WebView 156–158+ | 已在 Xiaomi 15 Pro（Android 16）空间自检中通过 `webview.ARMED_BEFORE_ENGINE` 与网页时区检测；受现代 Chromium 独立渲染器异步通知机制限制，不同 WebView 版本与 OEM 设备的首脚本时序仍需按设备实测 |
-| **microG 声明签名兼容层** | Android 15+（API 35+） | 仅在空间内 `PackageManager` 响应中为经校验的 microG 提供声明兼容签名，不改动归档验证与存储；**端到端登录与多机型实测待完成** |
-| **Android 16 账户与 DroidGuard 兼容** | Android 16（API 36） | 包含 `MicrogNativeBinderCompat`、`MicrogKeystoreCompat`（恢复 AndroidKeyStore 平台算法）与空间账户桥接兼容；内置 `microG Services` 自动安装已在 Xiaomi 15 Pro（Android 16）验证通过，**完整账户登录与 DroidGuard 端到端链路待真机实测** |
-| **独立版本构建与包名** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | 已完成干净源码构建（本地随机生成 `probe.p12` 签名自检探针，非字节级完全一致构建）、纯 Java 规则单测（17/17）、安全审计，并在 **Xiaomi 15 Pro（Android 16 / API 36）** 通过冷安装、microG 自动安装及 **15/15 空间自检（0 崩溃）**；**Android 14 / 15 与多 OEM 真机矩阵待实测** |
-| **Google Play 真实结算** | 空间内签名校验 Google Play | **未验证**：真实扣款与收据核销尚未实测 |
-| **Claude Google 一键登录** | Google One-Tap / Play Integrity | **环境相关**：依赖设备与 Play Integrity 完整性校验结果，不同机型与环境行为须分别实测 |
+| **隐私隔离栈与子进程预加载** | Android 14–16（API 34–36）· ARM64 (`arm64-v8a`) | 已在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 上通过 4 层隐私隔离激活与 **16/16** 空间自检（开启语言/地区检查时 16/16，此前 15/15，0 崩溃）；**Android 14 / 15 及更多 OEM 机型待真机实测** |
+| **Chromium WebView 时区隔离** | Android 13+（API 33+）· WebView 156–158+ | 已在 Xiaomi 15 Pro（Android 16）空间自检中通过 `webview.ARMED_BEFORE_ENGINE` 与网页时区检测（更新后首次冷检若出现首脚本时序偏移，重检即通过）；受现代 Chromium 独立渲染器异步通知机制限制，不同 WebView 版本与 OEM 设备仍需按设备实测 |
+| **microG 声明签名兼容层** | Android 15+（API 35+） | 仅在空间内 `PackageManager` 响应中为经校验的 microG 提供声明兼容签名，不改动归档验证与存储；已在 Xiaomi 15 Pro（Android 16）通过一键配置 microG、Google 账号登录及 Claude Google 一键登录，**Android 15 及更多 OEM 机型待实测** |
+| **Android 16 账户与 DroidGuard 兼容** | Android 16（API 36） | 包含 `MicrogNativeBinderCompat`、`MicrogKeystoreCompat`（恢复 AndroidKeyStore 平台算法）与空间账户桥接兼容；已在 **Xiaomi 15 Pro（Android 16）** 通过内置 `microG Services` 自动安装、一键配置（设备注册与 Play 结算兼容）、空间内 Google 账号登录及 Claude Google 一键登录端到端实测；**更多 OEM 机型待实测** |
+| **应用导入与空间内 Play 下载** | 空间内 Google Play · Claude ARM64 分包 | 已在 Xiaomi 15 Pro（Android 16）验证官方单包 Google Play 导入及原版 Claude ARM64 分包（`.xapk`/`.apks`/`.zip`）导入与启动；**已知限制**：Android 16 空间内 Google Play 直接下载 Claude 可能受虚拟化 `JobScheduler` 约束停留在「保留中」，使用「添加应用 → 导入 Claude 分包」可直接安装 |
+| **独立版本构建与端到端实测** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | 已完成干净源码构建（本地随机生成 `probe.p12` 签名自检探针，非字节级完全一致构建）、纯 Java 规则单测（17/17）与安全审计，并在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 完成冷安装、microG 配置、Google 账号登录、**16/16 空间自检**、Claude 分包导入与登录进入主对话页（0 崩溃）；**Android 14 / 15 与多 OEM 机型矩阵待实测** |
+| **Claude Google 一键登录** | Google One-Tap / Play Integrity | 已在 **Xiaomi 15 Pro（Android 16）** 经 microG `IdentityCredentialApiService` 与 `GuestPendingActivity`（`uidMatches=true`）完成 `Continue with Google` 端到端登录进入 Claude 主对话页（Play 结算自动关联空间 Google 账号）；实际表现仍依赖设备与 Play Integrity 完整性校验环境，不同机型须分别实测 |
+| **Google Play 真实结算** | 空间内签名校验 Google Play | 空间内 Play 结算已完成 Google 账号自动关联，**真实扣款与收据核销尚未实测** |
 
 ---
 

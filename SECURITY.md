@@ -12,9 +12,10 @@ ClaudeBox 无需 Root。来宾进程和宿主在同一 Android 应用沙箱内�
 
 ## 真机验证边界
 
-- **构建、审计与真机。** ClaudeBox `1.0.0-rc.1`（`versionCode = 10001`，应用 ID `io.github.flysky701.claudebox`，自检探针包名 `io.github.flysky701.claudebox.preflightprobe`）已完成从源码独立构建（干净构建会在本地生成随机 `probe.p12` 用于签名自检探针，故非字节级完全一致构建）、纯 Java 规则单测、符号审计与安全审计；并在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 上通过冷安装、内置 `microG Services` 自动安装及空间内自检探针 **15 / 15 通过（0 崩溃）** 实测。Android 14 / 15 与更多 OEM 机型的 Android 16 适配仍待真机实测。[应用构建配置](app/build.gradle)
-- **Google Play 结算。** 真实 Google Play 扣款和收据核销尚未验证。
-- **Claude 登录。** 空间内的 Claude 登录依赖官方客户端流程；其中 Google 一键登录依赖设备与 Play Integrity 完整性校验环境，不同设备须分别实测。
+- **构建、审计与真机。** ClaudeBox `1.0.0-rc.1`（`versionCode = 10001`，应用 ID `io.github.flysky701.claudebox`，自检探针包名 `io.github.flysky701.claudebox.preflightprobe`）已完成从源码独立构建（干净构建会在本地生成随机 `probe.p12` 用于签名自检探针，故非字节级完全一致构建）、纯 Java 规则单测（17/17）、符号审计与安全审计；并在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 上完成冷安装、内置 `microG Services` 自动安装、一键配置 microG（开启设备注册与 Play 结算兼容）、官方单包 Google Play 导入、空间内 Google 账号登录、**16 / 16** 空间自检（开启语言/地区检查时 16/16，此前 15/15）、原版 Claude ARM64 分包（`.xapk`）导入与启动，以及 Claude `Continue with Google` 端到端登录进入主对话页（0 崩溃）。Android 14 / 15 与更多 OEM 机型的 Android 16 适配仍待真机实测。[应用构建配置](app/build.gradle)
+- **空间内 Google Play 下载。** Android 16 空间内通过 Google Play 直接下载 Claude 可能受虚拟化 `JobScheduler` 约束停留在「保留中」状态；导入原版 Claude ARM64 分包（`.xapk`/`.apks`/`.zip`）可直接安装并运行。
+- **Google Play 结算。** 空间内 Play 结算已完成 Google 账号自动关联，但真实 Google Play 扣款和收据核销尚未验证。
+- **Claude 登录。** 空间内 Claude 的 `Continue with Google`（Google 一键登录）已在 Xiaomi 15 Pro（Android 16）经 microG `IdentityCredentialApiService` 与 `GuestPendingActivity`（`uidMatches=true`）端到端验证通过；实际登录行为仍依赖设备与 Play Integrity 完整性校验环境，不同机型与环境须分别实测。
 
 ## 构建输入校验
 
