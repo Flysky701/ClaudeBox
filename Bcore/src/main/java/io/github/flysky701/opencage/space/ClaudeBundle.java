@@ -37,7 +37,7 @@ import org.json.JSONObject;
 
 /** Imports unchanged, platform-verified Claude config APKs into this DEMO's private runtime. */
 public final class ClaudeBundle {
-    static final String HOST = "io.github.flysky701.opencage";
+    static final String HOST = "io.github.flysky701.claudebox";
     static final String PACKAGE = "com.anthropic.claude";
     private static final String NS = "http://schemas.android.com/apk/res/android";
     private static final String ABI = "arm64-v8a";

@@ -4,11 +4,11 @@ android {
     compileSdk 36
     buildToolsVersion '36.1.0'
     defaultConfig {
-        applicationId 'io.github.flysky701.opencage'
+        applicationId 'io.github.flysky701.claudebox'
         minSdk 28
         targetSdk 28
-        versionCode 10020
-        versionName '1.0.0-rc.3.18'
+        versionCode 10001
+        versionName '1.0.0-rc.1'
         ndk { abiFilters 'arm64-v8a' }
     }
     compileOptions {

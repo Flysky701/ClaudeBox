@@ -1,4 +1,4 @@
-package io.github.flysky701.opencage.preflightprobe;
+package io.github.flysky701.claudebox.preflightprobe;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
@@ -47,7 +47,7 @@ public class ProbeActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private String preflightRequest;
     private boolean preflightFinished;
-    private static final String TAG = "OpenCageProbe";
+    private static final String TAG = "ClaudeBoxProbe";
     private static final String PROCESS_SESSION = UUID.randomUUID().toString();
     private static JSONObject firstNativeTime;
     private static volatile boolean nativeTzsetRequested;
@@ -85,7 +85,7 @@ public class ProbeActivity extends Activity {
         scroll.addView(body);
         setContentView(scroll);
         TextView title = new TextView(this);
-        title.setText("Open Cage 空间自检\n这里只记录读数。需要外层与来宾对照；无 SIM／无 VPN 不代表屏蔽通过。");
+        title.setText("ClaudeBox 空间自检\n这里只记录读数。需要外层与来宾对照；无 SIM／无 VPN 不代表屏蔽通过。");
         title.setTextSize(18);
         body.addView(title);
         Button read = new Button(this);

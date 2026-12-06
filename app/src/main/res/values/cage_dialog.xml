@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="CageDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
-        <item name="android:colorAccent">#2367A6</item>
-        <item name="android:textColorPrimary">#1A1C1F</item>
-        <item name="android:textColorSecondary">#5E6064</item>
+        <item name="android:colorAccent">#D97757</item>
+        <item name="android:colorControlActivated">#D97757</item>
+        <item name="android:colorControlHighlight">#26D97757</item>
+        <item name="android:colorBackgroundFloating">#FFFFFF</item>
+        <item name="android:textColorPrimary">#1C1B19</item>
+        <item name="android:textColorSecondary">#6E6961</item>
     </style>
     <style name="CageDialogDark" parent="android:style/Theme.Material.Dialog.Alert">
-        <item name="android:colorAccent">#7FBDFF</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#B2B2B2</item>
+        <item name="android:colorAccent">#E08666</item>
+        <item name="android:colorControlActivated">#E08666</item>
+        <item name="android:colorControlHighlight">#33E08666</item>
+        <item name="android:colorBackgroundFloating">#1E1D1B</item>
+        <item name="android:textColorPrimary">#F5F2EC</item>
+        <item name="android:textColorSecondary">#A6A096</item>
     </style>
 </resources>

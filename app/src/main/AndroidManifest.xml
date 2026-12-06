@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_SMS" tools:node="remove" />
-    <application android:name=".CandidateApplication" android:label="Open Cage" android:icon="@drawable/cage_logo"
+    <application android:name=".CandidateApplication" android:label="ClaudeBox" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar"
         tools:replace="android:allowBackup,android:theme,android:label">
         <uses-library android:name="org.apache.http.legacy" android:required="false" />

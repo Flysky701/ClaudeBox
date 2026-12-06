@@ -202,7 +202,7 @@ final class SpaceApps {
         if (info == null || info.applicationInfo == null) throw new Problem("无法识别 APK。");
         String pkg = info.packageName;
         if (context.getPackageName().equals(pkg) || GMS.equals(pkg) || PROBE.equals(pkg))
-            throw new Problem("这个组件由 Open Cage 管理。");
+            throw new Problem("这个组件由 ClaudeBox 管理。");
         if (kind == ImportKind.STORE && !STORE.equals(pkg))
             throw new Problem("请选择 Google Play 商店的完整单 APK。");
         if (CLAUDE.equals(pkg)) throw new Problem("请从空间商店安装 Claude，或使用 Claude 分包导入。");
@@ -220,7 +220,7 @@ final class SpaceApps {
 
     static void remove(Context context, String pkg) throws Exception {
         if (GMS.equals(pkg) || PROBE.equals(pkg) || context.getPackageName().equals(pkg))
-            throw new Problem("这个组件由 Open Cage 管理。");
+            throw new Problem("这个组件由 ClaudeBox 管理。");
         if (CLAUDE.equals(pkg)) {
             CandidateClaudeRemoval.remove(context);
         } else if (BundledApps.installed(context, pkg) != null) {

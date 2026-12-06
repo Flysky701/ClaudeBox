@@ -1,14 +1,10 @@
-Open Cage 1.0.0-rc.3.18
-
-Claude-Cage 的原始首页框架与图标采用 MIT 许可（CAGE-MIT.txt）。
-Copyright (c) 2026 Sylvain Zimmer
-Copyright (c) 2026 Claude Cage contributors
+ClaudeBox 1.0.0-rc.1
 
 BlackBoxReborn v2.1.0
 fd0640919c7903a167abf0215ee68ebeaea53485
 https://github.com/fdavids77/BlackBoxReborn
 保留上游 Apache-2.0 许可证和 README 中的 GPL-3.0 声明。
-Open Cage 对宿主界面、来宾应用安装、Android 服务路由和账号集成作了修改，并以 GPL-3.0 分发完整对应源码。许可正文见 APACHE-2.0.txt 和 GPL-3.0.txt。
+ClaudeBox 对宿主界面、来宾应用安装、Android 服务路由和账号集成作了修改，并以 GPL-3.0 分发完整对应源码。许可正文见 APACHE-2.0.txt 和 GPL-3.0.txt。
 BlackReflection 与其编译器来自同一锁定提交，沿用该源码树的许可声明。black-reflection/ 提供运行时反射支持，compiler/ 提供构建期注解处理器。
 
 Dobby（Apache-2.0）

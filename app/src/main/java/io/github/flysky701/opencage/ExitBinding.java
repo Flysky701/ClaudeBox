@@ -174,7 +174,7 @@ final class ExitBinding {
 
     private static Network vpn(Context host) throws IOException {
         Network vpn = GuestVpn.activeNetwork(host);
-        if (vpn == null) throw new IOException("请先连接覆盖 Open Cage 的 VPN。");
+        if (vpn == null) throw new IOException("请先连接覆盖 ClaudeBox 的 VPN。");
         return vpn;
     }
 

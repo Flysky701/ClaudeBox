@@ -36,7 +36,7 @@ import java.util.UUID;
  * No account, token, signature, consent, or authenticator result is manufactured here.
  */
 public final class GuestPendingActivity {
-    private static final String HOST = "io.github.flysky701.opencage";
+    private static final String HOST = "io.github.flysky701.claudebox";
     private static final String CLAUDE = "com.anthropic.claude";
     private static final String GMS = "com.google.android.gms";
     private static final String VENDING = "com.android.vending";

@@ -218,7 +218,7 @@ static void process_elf(Json& json) {
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_io_github_flysky701_opencage_preflightprobe_ProbeActivity_nativeState(JNIEnv* env, jclass) {
+Java_io_github_flysky701_claudebox_preflightprobe_ProbeActivity_nativeState(JNIEnv* env, jclass) {
     Json json;
     json.add("{\"status\":\"OK\",\"compiledAbi\":");
 #if defined(__aarch64__)
@@ -239,7 +239,7 @@ Java_io_github_flysky701_opencage_preflightprobe_ProbeActivity_nativeState(JNIEn
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_io_github_flysky701_opencage_preflightprobe_ProbeActivity_nativeClock(JNIEnv* env, jclass, jboolean refresh) {
+Java_io_github_flysky701_claudebox_preflightprobe_ProbeActivity_nativeClock(JNIEnv* env, jclass, jboolean refresh) {
     Json json;
     if (refresh) tzset();
     errno = 0;

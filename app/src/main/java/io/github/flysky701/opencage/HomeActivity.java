@@ -10,7 +10,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.ConnectivityManager;
@@ -29,6 +32,7 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
@@ -100,13 +104,20 @@ public final class HomeActivity extends Activity {
             + "可在另一台设备打开邮件，并在官方提供验证码时回原登录页输入。";
     private static final String GOOGLE_LIMIT = "Claude 的 Google 一键登录受限于底层引擎完整性校验，实验推进中。";
 
+    private enum Tone { SUCCESS, WARNING, DANGER, ACCENT, NEUTRAL }
+
     private final ArrayList<Page> parents = new ArrayList<>();
     private final EnumMap<Page, Integer> positions = new EnumMap<>(Page.class);
     private Page page = Page.SPACE, renderedPage;
     private CageTheme theme;
     private LinearLayout body;
+    private LinearLayout spaceOverview;
     private LinearLayout homeApps;
+    private TextView accountShortcutCaption;
     private View homeSearchToggle;
+    private FrameLayout workSlot;
+    private LinearLayout workPill;
+    private View workDot;
     private TextView workLabel;
     private ScrollView scroll;
     private List<SpaceApps.App> installed = Collections.emptyList(), importable = Collections.emptyList();
@@ -280,6 +291,7 @@ public final class HomeActivity extends Activity {
                 }
                 if (page == Page.SPACE && status.isEmpty()) {
                     updateWorkLabel();
+                    updateSpaceOverview();
                     appRows(homeApps, false);
                 } else render();
             });
@@ -316,8 +328,11 @@ public final class HomeActivity extends Activity {
                 if (snapshot.startedAt < live.startedAt) return;
                 live = snapshot;
                 if (before.vpn == State.PASSED && live.vpn != State.PASSED) invalidateConsent();
-                if (live.sameStatus(before)) return;
-                if (page == Page.SPACE) updateWorkLabel();
+                if (live.sameStatus(before) && (before.startedAt >= 0) == (live.startedAt >= 0)) return;
+                if (page == Page.SPACE) {
+                    updateWorkLabel();
+                    updateSpaceOverview();
+                }
                 if (page == Page.EXIT || page == Page.CHECKS || page == Page.SETTINGS || page == Page.GUIDE) render();
             });
         });
@@ -417,9 +432,13 @@ public final class HomeActivity extends Activity {
     private void render() {
         rememberScroll();
         renderedPage = page;
+        spaceOverview = null;
+        accountShortcutCaption = null;
+        homeApps = null;
+        homeSearchToggle = null;
         theme = new CageTheme(this);
         getWindow().setStatusBarColor(theme.paper);
-        getWindow().setNavigationBarColor(theme.paper);
+        getWindow().setNavigationBarColor(parents.isEmpty() || page == Page.GUIDE ? theme.surface : theme.paper);
         getWindow().getDecorView().setSystemUiVisibility(theme.dark ? 0
                 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
@@ -427,34 +446,55 @@ public final class HomeActivity extends Activity {
         root.setBackgroundColor(theme.paper);
         root.setFocusableInTouchMode(true);
         setContentView(root);
-        toolbar.setPadding(dp(20), dp(5), dp(20), dp(5));
+        toolbar.setPadding(dp(20), dp(6), dp(20), dp(6));
         toolbar.setMinimumHeight(dp(58));
         if (!parents.isEmpty()) toolbar.addView(iconButton("back", "返回", this::closePage));
-        else toolbar.addView(cageLogo(30), dp(30), dp(30));
-        TextView title = text(parents.isEmpty() ? "Open Cage" : page.title, 17, theme.ink, true);
-        title.setPadding(dp(8), 0, dp(8), 0);
+        else toolbar.addView(cageLogo(), dp(30), dp(30));
+        TextView title = text(parents.isEmpty() ? "ClaudeBox" : page.title, 18, theme.ink, true);
+        title.setPadding(dp(10), 0, dp(8), 0);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         toolbar.addView(title, weight());
-        workLabel = text("", 12, theme.muted, false);
+
+        workSlot = new FrameLayout(this);
+        workSlot.setMinimumHeight(dp(48));
+        workPill = row();
+        workPill.setPadding(dp(11), dp(6), dp(11), dp(6));
+        workPill.setMinimumHeight(dp(30));
+        workDot = new View(this);
+        LinearLayout.LayoutParams dotSize = new LinearLayout.LayoutParams(dp(7), dp(7));
+        dotSize.setMarginEnd(dp(6));
+        workPill.addView(workDot, dotSize);
+        workLabel = text("", 12, theme.ink, true);
+        workLabel.setSingleLine(true);
+        workLabel.setLineSpacing(0, 1);
+        workLabel.setEllipsize(TextUtils.TruncateAt.END);
+        workLabel.setMaxWidth(dp(148));
+        workPill.addView(workLabel);
+        workSlot.addView(workPill, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END));
         if (page == Page.SPACE) {
-            workLabel.setMinHeight(dp(48));
-            workLabel.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-            workLabel.setOnClickListener(v -> go(Page.CHECKS));
+            workSlot.setOnClickListener(v -> go(Page.CHECKS));
+            workPill.setOnClickListener(v -> go(Page.CHECKS));
+            workPill.setFocusable(true);
         }
-        toolbar.addView(workLabel);
+        toolbar.addView(workSlot);
         updateWorkLabel();
         root.addView(toolbar);
         divider(root);
 
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         body = column();
-        int margin = dp(getResources().getConfiguration().screenWidthDp < 360 ? 12 : 20);
-        body.setPadding(margin, dp(page == Page.SPACE || page == Page.SETTINGS ? 24 : 16), margin, dp(18));
+        body.setClipToPadding(false);
+        body.setClipChildren(false);
+        int margin = dp(getResources().getConfiguration().screenWidthDp < 360 ? 14 : 20);
+        body.setPadding(margin, dp(page == Page.SPACE || page == Page.SETTINGS ? 22 : 16), margin, dp(22));
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         if (!status.isEmpty()) {
-            note(body, status);
-            gap(body, 10);
+            statusBanner(body, status);
+            gap(body, 14);
         }
         switch (page) {
             case CHECKS: checksPage(); break;
@@ -472,7 +512,8 @@ public final class HomeActivity extends Activity {
         if (parents.isEmpty()) {
             divider(root);
             LinearLayout navigation = row();
-            navigation.setPadding(dp(9), dp(4), dp(9), dp(4));
+            navigation.setBackgroundColor(theme.surface);
+            navigation.setPadding(dp(10), dp(6), dp(10), dp(6));
             for (Page tab : new Page[]{Page.SPACE, Page.CHECKS, Page.SETTINGS}) nav(navigation, tab);
             root.addView(navigation);
         }
@@ -485,60 +526,269 @@ public final class HomeActivity extends Activity {
         boolean selected = page == tab;
         LinearLayout cell = column();
         cell.setGravity(Gravity.CENTER);
-        cell.setMinimumHeight(dp(55));
-        cell.addView(icon(tab.icon, 21, selected ? theme.accent : theme.muted));
-        gap(cell, 5);
+        cell.setMinimumHeight(dp(56));
+        cell.setPadding(dp(4), dp(4), dp(4), dp(4));
+        FrameLayout iconWrap = new FrameLayout(this);
+        if (selected) iconWrap.setBackground(shape(theme.accentTint, 15, false));
+        iconWrap.addView(new LineIcon(this, tab.icon, selected ? theme.accent : theme.muted),
+                new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        cell.addView(iconWrap, dp(54), dp(30));
+        gap(cell, 4);
         TextView caption = text(tab.title, 11, selected ? theme.ink : theme.muted, selected);
         caption.setGravity(Gravity.CENTER);
         cell.addView(caption);
         cell.setSelected(selected);
         cell.setContentDescription(tab.title + (selected ? "，当前页面" : ""));
-        touch(cell, theme.paper, false, () -> go(tab));
+        touchMask(cell, 12, () -> go(tab));
         parent.addView(cell, weight());
     }
 
     private void spacePage() {
-        body.addView(text("我的空间", 30, theme.ink, true));
-        gap(body, 20);
+        body.addView(text("我的空间", 28, theme.ink, true));
+        gap(body, 14);
+        spaceOverview = panel(body);
+        updateSpaceOverview();
+        gap(body, 14);
         boolean stacked = getResources().getConfiguration().screenWidthDp < 360
                 || getResources().getConfiguration().fontScale >= 1.3f;
         LinearLayout shortcuts = stacked ? column() : row();
-        shortcuts.addView(shortcut("Google Play", "play", true, this::openStore), shortcutSize(stacked));
-        shortcuts.addView(new View(this), stacked ? 1 : dp(10), stacked ? dp(10) : 1);
-        shortcuts.addView(shortcut("Google 账户", "user", false, () -> openPage(Page.ACCOUNTS)),
+        shortcuts.setClipToPadding(false);
+        shortcuts.setClipChildren(false);
+        shortcuts.addView(shortcut("Google Play", "空间内应用商店", "play", true, this::openStore),
                 shortcutSize(stacked));
+        shortcuts.addView(new View(this), stacked ? 1 : dp(12), stacked ? dp(12) : 1);
+        shortcuts.addView(shortcut("Google 账户", accountShortcutSummary(), "user", false,
+                () -> openPage(Page.ACCOUNTS)), shortcutSize(stacked));
         body.addView(shortcuts);
         spaceList();
     }
 
+    private String accountShortcutSummary() {
+        if (!accountsKnown) return "商店账号与 microG";
+        return googleAccounts.isEmpty() ? "尚未添加账户" : "已登录 " + googleAccounts.size() + " 个账户";
+    }
+
+    private void updateSpaceOverview() {
+        if (spaceOverview == null || page != Page.SPACE) return;
+        spaceOverview.removeAllViews();
+
+        Tone vpnTone;
+        String vpnPill, vpnDetail;
+        if (live.startedAt < 0) {
+            vpnTone = Tone.WARNING;
+            vpnPill = "检测中";
+            vpnDetail = "正在读取系统网络与权限状态";
+        } else if (live.permissions == State.FAILED) {
+            vpnTone = Tone.DANGER;
+            vpnPill = "权限异常";
+            vpnDetail = "宿主存在受限权限，已暂停启动";
+        } else if (live.vpn == State.PASSED) {
+            vpnTone = Tone.SUCCESS;
+            vpnPill = "已覆盖";
+            vpnDetail = "权限正常 · 来宾流量走当前 VPN";
+        } else if (live.vpn == State.FAILED) {
+            vpnTone = Tone.DANGER;
+            vpnPill = "未覆盖";
+            vpnDetail = "未检测到覆盖本应用的活动 VPN";
+        } else {
+            vpnTone = Tone.WARNING;
+            vpnPill = "待确认";
+            vpnDetail = "未能确认活动 VPN 通道状态";
+        }
+        overviewRow(spaceOverview, "lock", "VPN 覆盖", vpnDetail, vpnPill, vpnTone, () -> go(Page.CHECKS));
+
+        GuestRegionProfile profile = GuestRegionProfile.read(this);
+        String exitLabel = ExitBinding.label(this);
+        Tone exitTone;
+        String exitPill;
+        if ("需重新绑定".equals(exitLabel)) {
+            exitTone = Tone.DANGER;
+            exitPill = "需重绑";
+        } else if (live.startedAt < 0) {
+            exitTone = "已绑定".equals(exitLabel) ? Tone.WARNING : Tone.NEUTRAL;
+            exitPill = exitLabel;
+        } else if (live.exit == ExitBinding.Status.VERIFIED) {
+            exitTone = Tone.SUCCESS;
+            exitPill = "已核对";
+        } else if (live.exit == ExitBinding.Status.PENDING) {
+            exitTone = Tone.WARNING;
+            exitPill = "待核对";
+        } else {
+            exitTone = Tone.NEUTRAL;
+            exitPill = "未绑定";
+        }
+        String exitDetail = profile.zone + " · " + regionLanguage(profile);
+        overviewRow(spaceOverview, "globe", "出口与时区", exitDetail, exitPill, exitTone,
+                () -> openPage(Page.EXIT));
+
+        Tone checkTone;
+        String checkPill, checkDetail;
+        if (runningCheck) {
+            checkTone = Tone.ACCENT;
+            checkPill = "检查中";
+            checkDetail = "正在空间内实测各项隔离指标…";
+        } else if (admitted()) {
+            checkTone = Tone.SUCCESS;
+            checkPill = "缓存放行";
+            checkDetail = "同环境复用 " + checkReuseHours() + " 小时 · 可直接启动";
+        } else if (currentReport() && report.allPassed()) {
+            checkTone = Tone.SUCCESS;
+            checkPill = "已通过";
+            checkDetail = "通过 " + report.count(State.PASSED) + " 项 · " + report.location;
+        } else if (currentReport()) {
+            int failed = report.count(State.FAILED);
+            int unknown = report.count(State.UNKNOWN);
+            checkTone = failed > 0 ? Tone.DANGER : Tone.WARNING;
+            checkPill = failed > 0 ? "未通过 " + failed : "待确认 " + unknown;
+            checkDetail = "通过 " + report.count(State.PASSED) + " · 未通过 " + failed + " · 未确认 " + unknown;
+        } else if (report != null && report.error != null) {
+            checkTone = Tone.DANGER;
+            checkPill = "未完成";
+            checkDetail = "上次自检未完成，点击重新检查";
+        } else if (report != null) {
+            checkTone = Tone.WARNING;
+            checkPill = "需重检";
+            checkDetail = "上次记录已过期或环境已变化";
+        } else {
+            checkTone = Tone.WARNING;
+            checkPill = "待自检";
+            checkDetail = "启动前将在空间内实测隔离与路由";
+        }
+        overviewRow(spaceOverview, "shield", "启动自检", checkDetail, checkPill, checkTone,
+                () -> go(Page.CHECKS));
+
+        if (accountShortcutCaption != null) {
+            accountShortcutCaption.setText(accountShortcutSummary());
+        }
+    }
+
+    private void overviewRow(LinearLayout parent, String symbol, String title, String detail,
+            String pillText, Tone tone, Runnable action) {
+        if (parent.getChildCount() != 0) insetDivider(parent, 58);
+        LinearLayout entry = row();
+        entry.setMinimumHeight(dp(56));
+        entry.setPadding(dp(14), dp(11), dp(12), dp(11));
+
+        FrameLayout badge = new FrameLayout(this);
+        badge.setBackground(shape(toneFill(tone), 10, false));
+        badge.addView(new LineIcon(this, symbol, toneColor(tone)),
+                new FrameLayout.LayoutParams(dp(17), dp(17), Gravity.CENTER));
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(dp(32), dp(32));
+        badgeParams.setMarginEnd(dp(12));
+        entry.addView(badge, badgeParams);
+
+        LinearLayout labels = column();
+        TextView name = text(title, 14, theme.ink, true);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        labels.addView(name);
+        TextView sub = text(detail, 12, theme.muted, false);
+        sub.setMaxLines(2);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
+        labels.addView(sub);
+        entry.addView(labels, weight());
+
+        View pill = statusPill(pillText, tone, true);
+        LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(-2, -2);
+        pillParams.setMarginStart(dp(8));
+        entry.addView(pill, pillParams);
+
+        View chevron = icon("chevron", 14, theme.muted);
+        LinearLayout.LayoutParams arrowParams = new LinearLayout.LayoutParams(dp(14), dp(14));
+        arrowParams.setMarginStart(dp(6));
+        entry.addView(chevron, arrowParams);
+
+        entry.setContentDescription(title + "，" + pillText + "，" + detail);
+        touchRow(entry, action);
+        parent.addView(entry);
+    }
+
     private void updateWorkLabel() {
+        if (workSlot == null || workPill == null || workDot == null || workLabel == null) return;
         String label = busy ? (packagesKnown ? "正在处理…" : "正在准备空间…") : "";
         if (pendingStorePage == page) label = "准备后打开商店…";
         if (STORE.equals(launchingTarget) || LISTING_TARGET.equals(launchingTarget)) label = "正在打开商店…";
-        if (label.isEmpty() && page == Page.SPACE) {
-            if (live.startedAt < 0) label = "正在检查";
-            else if (live.permissions == State.FAILED) label = "权限异常";
-            else if (live.vpn == State.PASSED) label = "VPN 已覆盖";
-            else if (live.vpn == State.FAILED) label = "VPN 未覆盖";
-            else label = "VPN 待确认";
+        Tone tone;
+        if (!label.isEmpty()) {
+            tone = Tone.ACCENT;
+        } else if (page == Page.SPACE) {
+            if (live.startedAt < 0) {
+                label = "正在检查";
+                tone = Tone.WARNING;
+            } else if (live.permissions == State.FAILED) {
+                label = "权限异常";
+                tone = Tone.DANGER;
+            } else if (live.vpn == State.PASSED) {
+                label = "VPN 已覆盖";
+                tone = Tone.SUCCESS;
+            } else if (live.vpn == State.FAILED) {
+                label = "VPN 未覆盖";
+                tone = Tone.DANGER;
+            } else {
+                label = "VPN 待确认";
+                tone = Tone.WARNING;
+            }
+        } else {
+            tone = Tone.NEUTRAL;
+        }
+        if (label.isEmpty()) {
+            workSlot.setVisibility(View.GONE);
+            return;
+        }
+        workSlot.setVisibility(View.VISIBLE);
+        int dotColor = toneColor(tone);
+        GradientDrawable dotDrawable = new GradientDrawable();
+        dotDrawable.setShape(GradientDrawable.OVAL);
+        dotDrawable.setColor(dotColor);
+        workDot.setBackground(dotDrawable);
+
+        GradientDrawable pillBg = pillDrawable(toneFill(tone), dotColor);
+        if (page == Page.SPACE) {
+            workPill.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.ripple), pillBg, null));
+        } else {
+            workPill.setBackground(pillBg);
         }
         workLabel.setText(label);
-        workLabel.setContentDescription(page == Page.SPACE ? "查看启动检查，" + label : label);
-        workLabel.setVisibility(label.isEmpty() ? View.GONE : View.VISIBLE);
+        workLabel.setTextColor(toneText(tone));
+        String desc = page == Page.SPACE ? "查看启动检查，" + label : label;
+        workSlot.setContentDescription(desc);
+        workPill.setContentDescription(desc);
     }
 
-    private View shortcut(String label, String symbol, boolean primary, Runnable action) {
+    private View shortcut(String label, String subtitle, String symbol, boolean primary, Runnable action) {
         LinearLayout tile = column(), symbols = row();
-        tile.setPadding(dp(16), dp(18), dp(16), dp(16));
+        tile.setPadding(dp(16), dp(16), dp(16), dp(16));
         int ink = primary ? theme.buttonInk : theme.ink;
-        symbols.addView(icon(symbol, 27, ink));
+        int subColor = primary ? theme.buttonMuted : theme.muted;
+
+        FrameLayout badge = new FrameLayout(this);
+        int badgeFill = primary ? (theme.dark ? 0xFFFBECE6 : 0xFF2E221D) : theme.chrome;
+        int iconColor = primary ? (theme.dark ? 0xFFC25A38 : 0xFFE08666) : theme.ink;
+        badge.setBackground(shape(badgeFill, 12, false));
+        badge.addView(new LineIcon(this, symbol, iconColor),
+                new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        symbols.addView(badge, dp(38), dp(38));
         symbols.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        symbols.addView(icon("diagonal", 15, ink));
+        symbols.addView(icon("diagonal", 15, subColor));
         tile.addView(symbols);
-        gap(tile, 20);
-        tile.addView(text(label, 17, ink, true));
-        tile.setContentDescription(label);
-        touch(tile, primary ? theme.button : theme.chrome, false, action);
+        gap(tile, 16);
+        TextView titleView = text(label, 16, ink, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        tile.addView(titleView);
+        gap(tile, 3);
+        TextView captionView = text(subtitle, 12, subColor, false);
+        captionView.setSingleLine(true);
+        captionView.setEllipsize(TextUtils.TruncateAt.END);
+        if (!primary) accountShortcutCaption = captionView;
+        tile.addView(captionView);
+        tile.setContentDescription(label + "，" + subtitle);
+        if (primary) {
+            touch(tile, theme.button, 16, false, theme.buttonRipple, action);
+        } else {
+            touch(tile, theme.surface, 16, true, theme.ripple, action);
+            if (!theme.dark) tile.setElevation(dp(1));
+        }
         return tile;
     }
 
@@ -566,8 +816,11 @@ public final class HomeActivity extends Activity {
         header.addView(homeSearchToggle);
         boolean compact = getResources().getConfiguration().screenWidthDp < 330
                 || getResources().getConfiguration().fontScale >= 1.3f;
-        header.addView(compact ? iconButton("plus", "添加应用", () -> openPage(Page.ADD))
-                : button("添加应用", "plus", false, () -> openPage(Page.ADD)));
+        View addAction = compact ? iconButton("plus", "添加应用", () -> openPage(Page.ADD))
+                : button("添加应用", "plus", false, () -> openPage(Page.ADD));
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-2, -2);
+        addParams.setMarginStart(dp(4));
+        header.addView(addAction, addParams);
         body.addView(header);
         gap(body, 14);
         LinearLayout apps = panel(body);
@@ -632,8 +885,9 @@ public final class HomeActivity extends Activity {
     }
 
     private void appRows(LinearLayout parent, boolean adding) {
+        if (parent == null) return;
         parent.removeAllViews();
-        if (!adding) {
+        if (!adding && homeSearchToggle != null) {
             boolean hasApps = packagesKnown && installed.stream().anyMatch(app -> showsInSpace(app));
             homeSearchToggle.setVisibility(hasApps || searchVisible ? View.VISIBLE : View.GONE);
         }
@@ -744,33 +998,35 @@ public final class HomeActivity extends Activity {
     private void guidePage() {
         boolean bound = live.exit != ExitBinding.Status.UNBOUND;
         GuestRegionProfile profile = GuestRegionProfile.read(this);
-        body.addView(cageLogo(56), dp(56), dp(56));
-        gap(body, 24);
-        body.addView(text(bound ? "空间已配置" : "设置你的空间", 29, theme.ink, true));
+        body.addView(cageLogo(), dp(56), dp(56));
+        gap(body, 22);
+        body.addView(text(bound ? "空间已配置" : "设置你的空间", 28, theme.ink, true));
         gap(body, 10);
         body.addView(text(bound ? "回到首页即可添加应用或打开 Google Play。"
                 : "连接 VPN 后可以绑定当前出口，获取建议的时区和语言。", 15, theme.muted, false));
-        gap(body, 24);
+        gap(body, 22);
         LinearLayout box = panel(body);
         settingRow(box, "globe", "网络出口", bound ? "已绑定 IPv4" : "待绑定", () -> openPage(Page.EXIT));
         settingRow(box, "clock", "时区", profile.zone, () -> editGuestRegion(false));
-        settingRow(box, "user", "语言", regionLanguage(profile), () -> editGuestRegion(true));
+        settingRow(box, "language", "语言", regionLanguage(profile), () -> editGuestRegion(true));
         gap(body, 20);
         LinearLayout account = settingsSection("在空间内使用 Claude");
         option(account, "plus", "安装原版 Claude", "从空间商店安装，或导入官方分包归档。", () -> openPage(Page.ADD));
         option(account, "user", "使用邮箱登录", EMAIL_GUIDE, null);
+        gap(body, 8);
         note(body, GOOGLE_LIMIT);
         note(body, "订阅由 Claude 内的 Google Play 面板处理，套餐状态以 Claude 内显示为准。");
     }
 
     private void guideActions(LinearLayout root) {
         LinearLayout actions = column();
+        actions.setBackgroundColor(theme.surface);
         actions.setPadding(dp(20), dp(12), dp(20), dp(16));
         if (live.exit == ExitBinding.Status.UNBOUND) {
             View bind = button(busy ? "正在处理…" : "绑定当前出口", "globe", true, () -> bindExit(""));
             bind.setEnabled(!busy);
             actions.addView(bind);
-            gap(actions, 8);
+            gap(actions, 10);
             actions.addView(button("先看首页", null, false, () -> go(Page.SPACE)));
         } else {
             actions.addView(button("进入首页", "arrow", true, () -> go(Page.SPACE)));
@@ -791,7 +1047,7 @@ public final class HomeActivity extends Activity {
         boolean bound = live.exit != ExitBinding.Status.UNBOUND;
         settingRow(box, "globe", "指定出口", ExitBinding.label(this), null);
         settingRow(box, "clock", "空间时区", profile.zone, () -> editGuestRegion(false));
-        settingRow(box, "user", "空间语言", regionLanguage(profile), () -> editGuestRegion(true));
+        settingRow(box, "language", "空间语言", regionLanguage(profile), () -> editGuestRegion(true));
         if (bound) {
             String region = profile.region.isEmpty() ? "尚未确认" : new Locale("", profile.region).getDisplayCountry();
             settingRow(box, "globe", "出口地区", region, () -> runExitJob(() ->
@@ -1091,7 +1347,7 @@ public final class HomeActivity extends Activity {
             box.setPadding(dp(18), dp(20), dp(18), dp(20));
             LinearLayout line = row();
             ProgressBar progress = new ProgressBar(this);
-            progress.setIndeterminateTintList(ColorStateList.valueOf(theme.ink));
+            progress.setIndeterminateTintList(ColorStateList.valueOf(theme.accent));
             line.addView(progress, new LinearLayout.LayoutParams(dp(23), dp(23)));
             TextView title = text("正在空间内检查环境…", 16, theme.ink, true);
             title.setPadding(dp(12), 0, 0, 0);
@@ -1110,9 +1366,13 @@ public final class HomeActivity extends Activity {
         }
         if (report == null) {
             LinearLayout sum = panel(body);
-            sum.setPadding(dp(16), dp(18), dp(16), dp(18));
-            sum.addView(icon("shield", 26, theme.ink));
-            gap(sum, 12);
+            sum.setPadding(dp(18), dp(20), dp(18), dp(20));
+            FrameLayout badge = new FrameLayout(this);
+            badge.setBackground(shape(theme.accentTint, 12, false));
+            badge.addView(new LineIcon(this, "shield", theme.accent),
+                    new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+            sum.addView(badge, dp(42), dp(42));
+            gap(sum, 14);
             sum.addView(text("尚未执行实测检查", 17, theme.ink, true));
             gap(sum, 7);
             sum.addView(text("启动内置检测组件在空间内实测 SIM、时区、WebView、VPN 屏蔽与出口路由，缺少证据的项保持未确认。",
@@ -1120,52 +1380,74 @@ public final class HomeActivity extends Activity {
             gap(body, 16);
             body.addView(button("启动并检查", "shield", true, () -> startCheck(pendingTarget)));
             if (!has(GMS)) {
-                gap(body, 8);
+                gap(body, 10);
                 body.addView(button("重试准备 microG", "refresh", false,
                         () -> runJob(() -> BundledApps.prepare(getApplicationContext(), ignored -> {}), "")));
             }
             return;
         }
         LinearLayout sum = panel(body);
-        sum.setPadding(dp(16), dp(16), dp(16), dp(16));
+        sum.setPadding(dp(18), dp(18), dp(18), dp(18));
+        boolean cachedOk = admitted() && report.error == null;
+        Tone summaryTone = report.error != null ? Tone.DANGER
+                : (cachedOk && report.allPassed()) ? Tone.SUCCESS
+                : historical ? Tone.WARNING
+                : report.allPassed() ? Tone.SUCCESS
+                : report.count(State.FAILED) > 0 ? Tone.DANGER : Tone.WARNING;
         LinearLayout top = row();
-        top.addView(icon("shield", 24, theme.ink));
+        FrameLayout sumBadge = new FrameLayout(this);
+        sumBadge.setBackground(shape(toneFill(summaryTone), 10, false));
+        sumBadge.addView(new LineIcon(this, "shield", toneColor(summaryTone)),
+                new FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER));
+        top.addView(sumBadge, dp(34), dp(34));
         TextView title = text(historical ? "上次检查记录"
                 : report.error != null ? "检查未完成"
                 : report.allPassed() ? "检查已通过" : "有项目需要确认", 17, theme.ink, true);
-        title.setPadding(dp(10), 0, 0, 0);
-        top.addView(title);
+        title.setPadding(dp(11), 0, dp(8), 0);
+        top.addView(title, weight());
+        String summaryPill = cachedOk ? "缓存有效"
+                : historical ? "历史记录"
+                : report.error != null ? "未完成"
+                : report.allPassed() ? "全部通过" : "待确认";
+        top.addView(statusPill(summaryPill, summaryTone, true));
         sum.addView(top);
-        gap(sum, 14);
+        gap(sum, 16);
         LinearLayout totals = row();
-        for (State state : State.values()) {
+        State[] states = State.values();
+        for (int i = 0; i < states.length; i++) {
+            State state = states[i];
+            int count = report.count(state);
+            Tone tone = count == 0 ? Tone.NEUTRAL : stateTone(state);
             LinearLayout cell = column();
-            cell.setPadding(dp(4), dp(4), dp(8), dp(4));
-            cell.addView(text(String.valueOf(report.count(state)), 22, stateColor(state), true));
-            cell.addView(text(stateTitle(state), 11, theme.muted, false));
-            totals.addView(cell, weight());
+            cell.setBackground(shape(toneFill(tone), 12, false));
+            cell.setPadding(dp(12), dp(10), dp(12), dp(10));
+            cell.addView(text(String.valueOf(count), 22, count == 0 ? theme.muted : toneText(tone), true));
+            cell.addView(text(stateTitle(state), 11, count == 0 ? theme.muted : toneText(tone), false));
+            LinearLayout.LayoutParams cellParams = weight();
+            if (i > 0) cellParams.setMarginStart(dp(8));
+            totals.addView(cell, cellParams);
         }
         sum.addView(totals);
-        gap(sum, 12);
+        gap(sum, 14);
         String timeStr = new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(new Date(report.createdWall));
-        sum.addView(text(timeStr + " · " + report.location, 11, theme.muted, false));
-        gap(sum, 6);
+        sum.addView(text(timeStr + " · " + report.location, 12, theme.muted, false));
+        gap(sum, 5);
         sum.addView(text(admitted() ? "检查缓存有效（同环境可复用 " + checkReuseHours() + " 小时）。"
                 : historical ? "重新检查可获取当前环境实测结果。"
-                : "手动继续不会把未解决项改成通过。", 11, theme.muted, false));
+                : "手动继续不会把未解决项改成通过。", 12, theme.muted, false));
 
-        gap(body, 18);
+        gap(body, 20);
         LinearLayout mainBox = settingsSection("关键检查（点击查看详情）");
         for (CheckReport.Item item : report.items) if (!item.advanced) checkRow(mainBox, item);
         int extra = 0;
         for (CheckReport.Item item : report.items) if (item.advanced) extra++;
         if (extra > 0) {
-            gap(body, 18);
+            gap(body, 20);
             LinearLayout moreBox = settingsSection("其他边界 · " + extra + " 项");
             for (CheckReport.Item item : report.items) if (item.advanced) checkRow(moreBox, item);
         }
 
-        gap(body, 14);
+        gap(body, 16);
         if (historical || report.error != null) {
             body.addView(button("重新检查", "refresh", true, () -> startCheck(pendingTarget)));
         } else {
@@ -1180,7 +1462,7 @@ public final class HomeActivity extends Activity {
         if (!has(GMS)) {
             body.addView(button("重试准备 microG", "refresh", false,
                     () -> runJob(() -> BundledApps.prepare(getApplicationContext(), ignored -> {}), "")));
-            gap(body, 8);
+            gap(body, 10);
         }
         body.addView(button("复制脱敏摘要", "copy", false, this::copyReport));
     }
@@ -1188,21 +1470,23 @@ public final class HomeActivity extends Activity {
     private void checkRow(LinearLayout parent, CheckReport.Item item) {
         if (parent.getChildCount() != 0) divider(parent);
         LinearLayout group = column(), header = row();
-        header.setPadding(dp(12), dp(10), dp(12), dp(10));
-        header.setMinimumHeight(dp(48));
+        header.setPadding(dp(14), dp(11), dp(12), dp(11));
+        header.setMinimumHeight(dp(50));
         int color = stateColor(item.state);
-        header.addView(icon(item.state == State.PASSED ? "check" : "info", 18, color));
+        String stateIcon = item.state == State.PASSED ? "check"
+                : item.state == State.FAILED ? "alert" : "info";
+        header.addView(icon(stateIcon, 18, color));
         TextView title = text(item.title, 14, theme.ink, true);
         title.setPadding(dp(11), 0, dp(8), 0);
         header.addView(title, weight());
-        header.addView(text(stateTitle(item.state), 11, color, false));
-        View chevron = icon("down", 16, theme.muted);
-        LinearLayout.LayoutParams arrow = new LinearLayout.LayoutParams(dp(16), dp(16));
+        header.addView(statusPill(stateTitle(item.state), stateTone(item.state), false));
+        View chevron = icon("down", 15, theme.muted);
+        LinearLayout.LayoutParams arrow = new LinearLayout.LayoutParams(dp(15), dp(15));
         arrow.setMarginStart(dp(8));
         header.addView(chevron, arrow);
         group.addView(header);
         TextView detail = text(item.detail, 12, theme.muted, false);
-        detail.setPadding(dp(43), 0, dp(14), dp(13));
+        detail.setPadding(dp(43), 0, dp(16), dp(14));
         detail.setTextIsSelectable(true);
         group.addView(detail);
         Runnable update = () -> {
@@ -1212,7 +1496,7 @@ public final class HomeActivity extends Activity {
             header.setContentDescription(item.title + "，" + stateTitle(item.state)
                     + (expanded ? "，收起详情" : "，展开详情"));
         };
-        touch(header, theme.paper, false, () -> {
+        touchRow(header, () -> {
             if (!expandedChecks.remove(item.id)) expandedChecks.add(item.id);
             update.run();
         });
@@ -1224,7 +1508,7 @@ public final class HomeActivity extends Activity {
         if (report == null) return;
         try {
             ClipboardManager clipboard = getSystemService(ClipboardManager.class);
-            clipboard.setPrimaryClip(ClipData.newPlainText("Open Cage 检查摘要", report.summary()));
+            clipboard.setPrimaryClip(ClipData.newPlainText("ClaudeBox 检查摘要", report.summary()));
             Toast.makeText(this, "已复制，不含账户、IP 与本机路径", Toast.LENGTH_SHORT).show();
         } catch (Exception unavailable) {
             Toast.makeText(this, "暂时无法复制", Toast.LENGTH_SHORT).show();
@@ -1259,7 +1543,7 @@ public final class HomeActivity extends Activity {
         LinearLayout environment = settingsSection("环境与启动");
         GuestRegionProfile profile = GuestRegionProfile.read(this);
         settingRow(environment, "clock", "空间时区", profile.zone, () -> editGuestRegion(false));
-        settingRow(environment, "user", "空间语言", regionLanguage(profile), () -> editGuestRegion(true));
+        settingRow(environment, "language", "空间语言", regionLanguage(profile), () -> editGuestRegion(true));
         settingRow(environment, "sim", "SIM 屏蔽", "已配置", null);
         settingRow(environment, "shield", "VPN 状态屏蔽", "已配置", null);
         settingRow(environment, "globe", "网络连接", vpnCoverage(), () -> openPage(Page.EXIT));
@@ -1273,7 +1557,7 @@ public final class HomeActivity extends Activity {
         body.addView(text("已配置表示当前策略，实际生效情况以启动检查实测结果为准。", 11, theme.muted, false));
         gap(body, 23);
         LinearLayout about = settingsSection("关于");
-        settingRow(about, "info", "关于 Open Cage", versionLabel(), () -> showInfo("关于 Open Cage",
+        settingRow(about, "info", "关于 ClaudeBox", versionLabel(), () -> showInfo("关于 ClaudeBox",
                 "独立的 Android 应用空间。账户、应用和登录数据保存在当前空间。\n\n版本 " + versionLabel()));
         settingRow(about, "shield", "适配范围与检查边界", null, () -> showInfo("适配范围与检查边界",
                 "已接入 Java Binder、系统属性、ARM64 原生库、子进程 LD_PRELOAD 与 WebView 时区屏蔽，适用于 Claude 与内置检测组件。"
@@ -1290,32 +1574,34 @@ public final class HomeActivity extends Activity {
     }
 
     private LinearLayout settingsSection(String title) {
-        body.addView(text(title, 13, theme.ink, true));
-        gap(body, 12);
+        TextView header = text(title, 13, theme.muted, true);
+        header.setPadding(dp(4), 0, dp(4), 0);
+        body.addView(header);
+        gap(body, 10);
         return panel(body);
     }
 
     private void settingRow(LinearLayout parent, String symbol, String title, String value, Runnable action) {
-        if (parent.getChildCount() != 0) insetDivider(parent, 44);
+        if (parent.getChildCount() != 0) insetDivider(parent, 46);
         LinearLayout entry = row();
-        entry.setMinimumHeight(dp(57));
-        entry.setPadding(dp(14), dp(12), dp(14), dp(12));
+        entry.setMinimumHeight(dp(56));
+        entry.setPadding(dp(15), dp(12), dp(14), dp(12));
         entry.addView(icon(symbol, 19, theme.muted));
-        TextView name = text(title, 13, theme.ink, false);
-        name.setPadding(dp(11), 0, dp(8), 0);
+        TextView name = text(title, 14, theme.ink, false);
+        name.setPadding(dp(12), 0, dp(8), 0);
         entry.addView(name, weight());
         if (value != null) {
-            TextView detail = text(value, 11, theme.muted, false);
-            detail.setMaxWidth(dp(Math.min(150, getResources().getConfiguration().screenWidthDp / 3)));
+            TextView detail = text(value, 12, theme.muted, false);
+            detail.setMaxWidth(dp(Math.min(156, getResources().getConfiguration().screenWidthDp / 3)));
             detail.setGravity(Gravity.END);
             entry.addView(detail);
         }
         if (action != null) {
             View arrow = icon("chevron", 14, theme.muted);
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(14), dp(14));
-            size.setMarginStart(dp(9));
+            size.setMarginStart(dp(8));
             entry.addView(arrow, size);
-            touch(entry, theme.paper, false, action);
+            touchRow(entry, action);
         }
         parent.addView(entry);
     }
@@ -1324,11 +1610,11 @@ public final class HomeActivity extends Activity {
         showDialog(dialog().setTitle(title).setMessage(message).setPositiveButton("关闭", null), false);
     }
 
-    private ImageView cageLogo(int size) {
+    private ImageView cageLogo() {
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.cage_toolbar);
-        logo.setBackground(shape(0xfffaf9f6, Math.max(6, size / 5), false));
-        logo.setClipToOutline(true);
+        logo.setImageResource(R.drawable.ic_claudebox_mark);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return logo;
     }
 
@@ -1381,7 +1667,7 @@ public final class HomeActivity extends Activity {
     private AlertDialog showDialog(AlertDialog.Builder builder, boolean destructive) {
         AlertDialog alert = builder.show();
         Window window = alert.getWindow();
-        window.setBackgroundDrawable(shape(theme.paper, 24, true));
+        window.setBackgroundDrawable(shape(theme.surface, 24, true));
         window.setDimAmount(theme.dark ? .64f : .42f);
         int available = getResources().getDisplayMetrics().widthPixels - dp(32);
         window.setLayout(Math.min(available, dp(432)), WindowManager.LayoutParams.WRAP_CONTENT);
@@ -1392,23 +1678,24 @@ public final class HomeActivity extends Activity {
             message.setTextSize(15);
             message.setLineSpacing(dp(2), 1);
         }
-        styleDialogButton(alert.getButton(AlertDialog.BUTTON_NEUTRAL), theme.chrome, theme.ink);
-        styleDialogButton(alert.getButton(AlertDialog.BUTTON_NEGATIVE), theme.chrome, theme.ink);
+        styleDialogButton(alert.getButton(AlertDialog.BUTTON_NEUTRAL), theme.chrome, theme.ink, false);
+        styleDialogButton(alert.getButton(AlertDialog.BUTTON_NEGATIVE), theme.chrome, theme.ink, false);
         styleDialogButton(alert.getButton(AlertDialog.BUTTON_POSITIVE),
-                destructive ? theme.danger : theme.button, theme.buttonInk);
+                destructive ? theme.danger : theme.button, theme.buttonInk, true);
         return alert;
     }
 
-    private void styleDialogButton(Button button, int background, int foreground) {
+    private void styleDialogButton(Button button, int background, int foreground, boolean primary) {
         if (button == null || button.getVisibility() != View.VISIBLE) return;
         button.setAllCaps(false);
         button.setTextColor(foreground);
-        button.setMinHeight(dp(48));
-        button.setMinimumHeight(dp(48));
+        button.setMinHeight(dp(46));
+        button.setMinimumHeight(dp(46));
         button.setPadding(dp(16), dp(6), dp(16), dp(6));
         button.setBackgroundTintList(null);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x307F7F7F),
-                shape(background, 14, false), null));
+        int rippleColor = primary ? theme.buttonRipple : theme.ripple;
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor),
+                shape(background, 14, !primary), null));
         ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) button.getLayoutParams();
         margins.setMarginStart(dp(4));
         margins.setMarginEnd(dp(4));
@@ -1453,16 +1740,28 @@ public final class HomeActivity extends Activity {
 
     private void appRow(LinearLayout parent, SpaceApps.App app, Runnable action, Runnable remove) {
         LinearLayout entry = row(), main = row(), labels = column();
-        main.setPadding(dp(15), dp(remove == null ? 10 : 14), dp(7), dp(remove == null ? 10 : 14));
-        if (app.icon == null) main.addView(icon("space", 36, theme.muted));
-        else {
+        main.setPadding(dp(15), dp(remove == null ? 11 : 14), dp(8), dp(remove == null ? 11 : 14));
+        if (app.icon == null) {
+            FrameLayout fallback = new FrameLayout(this);
+            fallback.setBackground(shape(theme.chrome, 10, false));
+            fallback.addView(new LineIcon(this, "space", theme.muted),
+                    new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+            main.addView(fallback, dp(38), dp(38));
+        } else {
             ImageView image = new ImageView(this);
             image.setImageDrawable(app.icon.getConstantState() == null
                     ? app.icon : app.icon.getConstantState().newDrawable());
-            main.addView(image, dp(36), dp(36));
+            int iconRadius = dp(10);
+            image.setOutlineProvider(new ViewOutlineProvider() {
+                @Override public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), iconRadius);
+                }
+            });
+            image.setClipToOutline(true);
+            main.addView(image, dp(38), dp(38));
         }
         labels.setPadding(dp(12), 0, 0, 0);
-        TextView name = text(app.label, 16, theme.ink, true);
+        TextView name = text(app.label, 15, theme.ink, true);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         labels.addView(name);
@@ -1474,13 +1773,15 @@ public final class HomeActivity extends Activity {
         }
         main.addView(labels, weight());
         if (remove == null) main.addView(icon("plus", 18, theme.muted));
-        touch(main, theme.paper, false, action);
+        touchRow(main, action);
         main.setEnabled(!busy);
         entry.addView(main, weight());
         if (remove != null) {
             View actionButton = iconButton("trash", "移除 " + app.label, remove);
             actionButton.setEnabled(!busy);
-            entry.addView(actionButton);
+            LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(-2, -2);
+            btnParams.setMarginEnd(dp(4));
+            entry.addView(actionButton, btnParams);
         }
         parent.addView(entry);
     }
@@ -1488,10 +1789,10 @@ public final class HomeActivity extends Activity {
     private void option(LinearLayout parent, String symbol, String title, String detail, Runnable action) {
         if (parent.getChildCount() != 0) divider(parent);
         LinearLayout entry = row(), labels = column();
-        entry.setMinimumHeight(dp(49));
-        entry.setPadding(dp(12), dp(11), dp(12), dp(11));
+        entry.setMinimumHeight(dp(52));
+        entry.setPadding(dp(14), dp(12), dp(14), dp(12));
         entry.addView(icon(symbol, 20, theme.muted));
-        labels.setPadding(dp(11), 0, dp(4), 0);
+        labels.setPadding(dp(12), 0, dp(6), 0);
         labels.addView(text(title, 14, theme.ink, true));
         if (detail != null) {
             gap(labels, 4);
@@ -1499,25 +1800,112 @@ public final class HomeActivity extends Activity {
         }
         entry.addView(labels, weight());
         if (action != null) {
-            entry.addView(icon("chevron", 16, theme.muted));
-            touch(entry, theme.paper, false, action);
+            entry.addView(icon("chevron", 15, theme.muted));
+            touchRow(entry, action);
         }
         parent.addView(entry);
     }
 
     private void heading(String title, String detail) {
-        body.addView(text(title, 25, theme.ink, true));
+        body.addView(text(title, 26, theme.ink, true));
         if (detail != null) {
-            gap(body, 7);
+            gap(body, 6);
             body.addView(text(detail, 13, theme.muted, false));
         }
-        gap(body, 15);
+        gap(body, 16);
     }
 
     private void note(LinearLayout parent, String value) {
         TextView view = text(value, 13, theme.muted, false);
-        view.setPadding(dp(12), dp(10), dp(12), dp(10));
+        view.setPadding(dp(14), dp(11), dp(14), dp(11));
         parent.addView(view);
+    }
+
+    private void statusBanner(LinearLayout parent, String value) {
+        LinearLayout card = row();
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(theme.accentTint);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), withAlpha(theme.accent, theme.dark ? 0x55 : 0x38));
+        card.setBackground(bg);
+        card.addView(icon("info", 18, theme.accent));
+        TextView msg = text(value, 13, theme.ink, false);
+        msg.setPadding(dp(10), 0, 0, 0);
+        card.addView(msg, weight());
+        parent.addView(card);
+    }
+
+    private View statusPill(String label, Tone tone, boolean showDot) {
+        LinearLayout pill = row();
+        pill.setPadding(dp(showDot ? 9 : 8), dp(4), dp(showDot ? 9 : 8), dp(4));
+        int color = toneColor(tone);
+        pill.setBackground(pillDrawable(toneFill(tone), color));
+        if (showDot) {
+            View dot = new View(this);
+            GradientDrawable dotBg = new GradientDrawable();
+            dotBg.setShape(GradientDrawable.OVAL);
+            dotBg.setColor(color);
+            dot.setBackground(dotBg);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(6), dp(6));
+            dotParams.setMarginEnd(dp(5));
+            pill.addView(dot, dotParams);
+        }
+        TextView text = text(label, 11, toneText(tone), true);
+        text.setSingleLine(true);
+        text.setLineSpacing(0, 1);
+        pill.addView(text);
+        return pill;
+    }
+
+    private GradientDrawable pillDrawable(int fill, int accent) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fill);
+        bg.setCornerRadius(dp(999));
+        bg.setStroke(dp(1), withAlpha(accent, theme.dark ? 0x44 : 0x2E));
+        return bg;
+    }
+
+    private Tone stateTone(State state) {
+        switch (state) {
+            case PASSED: return Tone.SUCCESS;
+            case FAILED: return Tone.DANGER;
+            default: return Tone.WARNING;
+        }
+    }
+
+    private int toneColor(Tone tone) {
+        switch (tone) {
+            case SUCCESS: return theme.success;
+            case WARNING: return theme.warning;
+            case DANGER: return theme.danger;
+            case ACCENT: return theme.accent;
+            default: return theme.muted;
+        }
+    }
+
+    private int toneFill(Tone tone) {
+        switch (tone) {
+            case SUCCESS: return theme.successTint;
+            case WARNING: return theme.warningTint;
+            case DANGER: return theme.dangerTint;
+            case ACCENT: return theme.accentTint;
+            default: return theme.chrome;
+        }
+    }
+
+    private int toneText(Tone tone) {
+        switch (tone) {
+            case SUCCESS: return theme.success;
+            case WARNING: return theme.warningInk;
+            case DANGER: return theme.danger;
+            case ACCENT: return theme.accentInk;
+            default: return theme.muted;
+        }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
     }
 
     private EditText search(String value, Consumer<String> change) {
@@ -1527,8 +1915,9 @@ public final class HomeActivity extends Activity {
         field.setTextSize(14);
         field.setTextColor(theme.ink);
         field.setHintTextColor(theme.muted);
-        field.setPadding(dp(12), dp(9), dp(12), dp(9));
-        field.setBackground(shape(theme.paper, true));
+        field.setMinimumHeight(dp(46));
+        field.setPadding(dp(14), dp(10), dp(14), dp(10));
+        field.setBackground(shape(theme.surface, 14, true));
         field.setText(value);
         field.setSelection(value.length());
         watchText(field, change);
@@ -1547,7 +1936,7 @@ public final class HomeActivity extends Activity {
 
     private void insertSearch(EditText field, LinearLayout list) {
         body.addView(field, body.indexOfChild(list));
-        body.addView(new View(this), body.indexOfChild(list), new LinearLayout.LayoutParams(1, dp(8)));
+        body.addView(new View(this), body.indexOfChild(list), new LinearLayout.LayoutParams(1, dp(10)));
     }
 
     private void hideKeyboard() {
@@ -1558,16 +1947,17 @@ public final class HomeActivity extends Activity {
 
     private View button(String label, String symbol, boolean primary, Runnable action) {
         LinearLayout button = row();
-        button.setMinimumHeight(dp(44));
+        button.setMinimumHeight(dp(46));
         button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(9), dp(8), dp(9), dp(8));
+        button.setPadding(dp(14), dp(10), dp(14), dp(10));
         int ink = primary ? theme.buttonInk : theme.ink;
         if (symbol != null) {
             button.addView(icon(symbol, 17, ink));
-            button.addView(new View(this), dp(6), 1);
+            button.addView(new View(this), dp(7), 1);
         }
-        button.addView(text(label, 13, ink, true));
-        touch(button, primary ? theme.button : theme.chrome, !primary, action);
+        button.addView(text(label, 14, ink, true));
+        touch(button, primary ? theme.button : theme.chrome, 14, !primary,
+                primary ? theme.buttonRipple : theme.ripple, action);
         return button;
     }
 
@@ -1576,9 +1966,9 @@ public final class HomeActivity extends Activity {
         button.setMinimumWidth(dp(44));
         button.setMinimumHeight(dp(44));
         button.addView(new LineIcon(this, symbol, theme.ink),
-                new FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER));
+                new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
         button.setContentDescription(label);
-        touch(button, theme.paper, false, action);
+        touchMask(button, 12, action);
         return button;
     }
 
@@ -1590,15 +1980,12 @@ public final class HomeActivity extends Activity {
 
     private LinearLayout panel(LinearLayout parent) {
         LinearLayout box = column();
-        box.setBackground(shape(theme.paper, true));
+        box.setBackground(shape(theme.surface, 16, true));
         box.setPadding(dp(1), dp(1), dp(1), dp(1));
         box.setClipToOutline(true);
+        if (!theme.dark) box.setElevation(dp(1));
         parent.addView(box);
         return box;
-    }
-
-    private GradientDrawable shape(int fill, boolean border) {
-        return shape(fill, 10, border);
     }
 
     private GradientDrawable shape(int fill, int radius, boolean border) {
@@ -1609,9 +1996,23 @@ public final class HomeActivity extends Activity {
         return background;
     }
 
-    private void touch(View view, int fill, boolean border, Runnable action) {
-        int pressed = theme.dark ? 0x22ffffff : 0x15000000;
-        view.setBackground(new RippleDrawable(ColorStateList.valueOf(pressed), shape(fill, border), null));
+    private void touch(View view, int fill, int radius, boolean border, int rippleColor, Runnable action) {
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor),
+                shape(fill, radius, border), null));
+        view.setFocusable(true);
+        view.setOnClickListener(v -> action.run());
+    }
+
+    private void touchRow(View view, Runnable action) {
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.ripple),
+                null, new ColorDrawable(Color.WHITE)));
+        view.setFocusable(true);
+        view.setOnClickListener(v -> action.run());
+    }
+
+    private void touchMask(View view, int radius, Runnable action) {
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.ripple),
+                null, shape(Color.WHITE, radius, false)));
         view.setFocusable(true);
         view.setOnClickListener(v -> action.run());
     }

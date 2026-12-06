@@ -29,7 +29,7 @@ import static io.github.flysky701.opencage.BundledApps.sha;
 /** One fresh in-space probe session per run. Old files and partial results cannot authorize entry. */
 final class PreflightRunner {
     interface Callback { void complete(CheckReport report); }
-    static final String PROBE_PKG = "io.github.flysky701.opencage.preflightprobe";
+    static final String PROBE_PKG = "io.github.flysky701.claudebox.preflightprobe";
     private static final int PROBE_VERSION = 7;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

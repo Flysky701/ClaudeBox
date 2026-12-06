@@ -45,7 +45,7 @@ final class BundledApps {
             JSONObject item = items.getJSONObject(i);
             String label = item.getString("label"), pkg = item.getString("package");
             PackageInfo current = installed(host, pkg);
-            boolean updateProbe = current != null && "io.github.flysky701.opencage.probe".equals(pkg)
+            boolean updateProbe = current != null && "io.github.flysky701.claudebox.probe".equals(pkg)
                     && current.getLongVersionCode() < item.getLong("versionCode");
             if (current != null && !updateProbe) {
                 progress.show(pkg + " " + current.versionName + " 已在空间内，保留现有版本和数据");

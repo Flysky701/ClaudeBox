@@ -51,10 +51,10 @@ import org.json.JSONObject;
 
 /** Android PackageInstaller transport backed exclusively by this private space. */
 public final class GuestInstaller {
-    static final String HOST = "io.github.flysky701.opencage";
+    static final String HOST = "io.github.flysky701.claudebox";
     static final String STORE = "com.android.vending";
     static final String CLAUDE = "com.anthropic.claude";
-    static final String PROVIDER = "content://io.github.flysky701.opencage.blackbox.SystemCallProvider";
+    static final String PROVIDER = "content://io.github.flysky701.claudebox.blackbox.SystemCallProvider";
     static final String SERVICE = "cage_play_installer";
     static final String SOURCE = "cage_play_install_source";
     static final String INSTALLER = "android.content.pm.IPackageInstaller";

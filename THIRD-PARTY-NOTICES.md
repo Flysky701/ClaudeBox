@@ -1,14 +1,13 @@
-# Open Cage 1.0.0-rc.3.18
+# ClaudeBox 1.0.0-rc.1
 
-Open Cage 以 GNU GPL v3.0 分发修改后的完整对应源码，并保留各组件的上游许可和著作权声明。
+ClaudeBox 以 GNU GPL v3.0 分发修改后的完整对应源码，并保留各组件的上游许可和著作权声明。
 [仓库 GPL-3.0 正文](LICENSE) · [安装包 GPL-3.0 正文](app/src/main/assets/bundle/GPL-3.0.txt) · [安装包 Apache-2.0 正文](app/src/main/assets/bundle/APACHE-2.0.txt) · [应用内声明](app/src/main/assets/bundle/NOTICE.txt)
 
 ## 本仓库保留的源码与资源
 
 | 组件 | 许可、来源和用途 |
 | --- | --- |
-| Claude-Cage | MIT。原始首页框架与图标来自 Claude-Cage。Copyright (c) 2026 Sylvain Zimmer。Copyright (c) 2026 Claude Cage contributors。[CAGE-MIT.txt](app/src/main/assets/bundle/CAGE-MIT.txt) |
-| BlackBoxReborn v2.1.0 | 锁定提交 `fd0640919c7903a167abf0215ee68ebeaea53485`。保留上游 `LICENSE` 的 Apache-2.0 许可证及上游 README 的 GPL-3.0 声明。Open Cage 对应源码包含对宿主界面、来宾应用安装、Android 服务路由和账号集成的修改，按 GPL-3.0 分发。[上游仓库](https://github.com/fdavids77/BlackBoxReborn) · [来源锁定](sources.lock.json) · [上游 Apache-2.0 原文](licenses/BlackBoxReborn-LICENSE.txt) |
+| BlackBoxReborn v2.1.0 | 锁定提交 `fd0640919c7903a167abf0215ee68ebeaea53485`。保留上游 `LICENSE` 的 Apache-2.0 许可证及上游 README 的 GPL-3.0 声明。ClaudeBox 对应源码包含对宿主界面、来宾应用安装、Android 服务路由和账号集成的修改，按 GPL-3.0 分发。[上游仓库](https://github.com/fdavids77/BlackBoxReborn) · [来源锁定](sources.lock.json) · [上游 Apache-2.0 原文](licenses/BlackBoxReborn-LICENSE.txt) |
 | BlackReflection | 随 BlackBoxReborn 同一提交保留，沿用该源码树的许可声明。`black-reflection/` 提供运行时反射支持，`compiler/` 提供构建期注解处理器。[BlackBoxReborn](https://github.com/fdavids77/BlackBoxReborn) |
 | Dobby | Apache-2.0（主源码）。构建从 `dobby/` 中锁定于 `b0176de574104726bb68dff3b77ee666300fc338` 的源码编译 ARM64 静态库 `libdobby.a`，编译时包含 TINYSTL 头文件。该静态库链接进 `libblackbox.so` 随最终 APK 分发，因此 TINYSTL 的完整 BSD-2-Clause 声明原文已收录于安装包内置的 [`app/src/main/assets/bundle/NOTICE.txt`](app/src/main/assets/bundle/NOTICE.txt)。保留树已移除未用于 Android 构建的 Darwin APSL 2.0 文件与 `.vscode` 元数据，并保留 V8 `semaphore.cc`（Copyright 2013 the V8 project authors，BSD-3-Clause）。[上游仓库](https://github.com/jmpews/Dobby) · [来源锁定](sources.lock.json) · [Dobby 原始许可](dobby/LICENSE) |
 | SandHook (`ElfImg`) | Apache-2.0（来自上游 `BlackBoxReborn` / SandHook）。`Bcore/src/main/cpp/Utils/elf_util.h`、`elf_util.cpp` 提供运行时 ELF 符号解析支持。[上游仓库](https://github.com/fdavids77/BlackBoxReborn) |
@@ -42,4 +41,4 @@ HiddenApiBypass（Apache-2.0，LSPosed）的版本引用 `hiddenApiBypass = '4.3
 
 ## 专有软件
 
-本仓库和 Open Cage 安装包均不分发 Google Play、Claude 等专有 APK。需要使用时，由设备所有者自行获取并安装或导入。相关商标归各自权利人所有。
+本仓库和 ClaudeBox 安装包均不分发 Google Play、Claude 等专有 APK。需要使用时，由设备所有者自行获取并安装或导入。相关商标归各自权利人所有。

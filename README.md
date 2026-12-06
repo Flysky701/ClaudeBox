@@ -1,57 +1,162 @@
-# Open Cage 1.0.0-rc.3.18
+<div align="center">
 
-Open Cage 是一个从公开源码独立构建的 Android 本机隔离容器，面向 ARM64 设备，无需 Root。当前版本为 `1.0.0-rc.3.18`，`versionCode` 为 `10020`，应用 ID 为 `io.github.flysky701.opencage`。完整对应源码按 GNU GPL v3.0 分发。[项目许可证](LICENSE) · [第三方声明](THIRD-PARTY-NOTICES.md)
+<img src="docs/logo.svg" width="96" alt="ClaudeBox Logo">
 
-## 分发与安全说明
+# ClaudeBox
 
-**Open Cage 是独立开源项目，与 Anthropic、Google 或任何闭源商业虚拟容器软件均无隶属、合作或背书关系。** 相关商标归各自权利人所有。
+**面向 Android 14–16（ARM64）的免 Root 本机隔离容器**
 
-**本仓库以源码形式提供项目，仓库和构建出的安装包均不分发 Google Play、Claude 等专有 APK。** 这些应用由设备所有者自行获取并安装或导入。构建用到的开源组件 microG Services、ByteHook 和 ShadowHook 均有锁定的版本与 SHA-256。[microG 锁定信息](bundle.lock.json) · [原生组件构建脚本](rebuild.py)
+简体中文 | [English](README_EN.md)
 
-受底层容器的历史实现和 Android Framework 兼容性限制，应用沿用 `targetSdk = 28`，通过 ByteHook、ShadowHook、Dobby 等原生 PLT／Inline Hook 和进程、文件隔离机制实现兼容。部分系统安全管家或 Play Protect 可能将这些行为误判为风险。可使用本仓库提供的完整对应源码和构建步骤自行审计、编译。来宾和宿主共用 Android 应用沙箱与 UID，隔离能力限于该边界。[安全边界与反馈方式](SECURITY.md)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](https://github.com/Flysky701/ClaudeBox/blob/main/LICENSE)
+[![Version](https://img.shields.io/badge/Version-v1.0.0--rc.1-D97757.svg)](https://github.com/Flysky701/ClaudeBox/releases)
+[![Platform](https://img.shields.io/badge/Android%2014%E2%80%9316%20%C2%B7%20ARM64-2B7A57.svg)](https://github.com/Flysky701/ClaudeBox)
+[![No Root](https://img.shields.io/badge/No%20Root-4B5563.svg)](https://github.com/Flysky701/ClaudeBox)
 
-## 截至 RC3.18 的功能
+</div>
 
-- **空间应用管理。** 从设备已安装应用或文件导入 APK，支持导入同版本、原签名的完整 Claude ARM64 分包。可按应用名称或包名搜索。移除操作只针对空间内的应用，设备上安装的原应用保留。
-- **启动检查与缓存。** 启动空间应用前检查权限与 VPN 状态。检查缓存支持 0–24 小时，默认 12 小时，设为 0 即关闭缓存。VPN 断线保护独立于缓存，始终生效。
-- **VPN 与出口 IPv4 绑定。** 来宾默认连接和系统 DNS 绑定到当前 VPN，VPN 断开或切换会结束来宾进程。出口绑定通过当前 VPN 使用 icanhazip.com 或 ipify 核对公网 IPv4，并向 ipwho.is 查询已核对地址的地区和时区。可以手动覆盖空间语言和时区。
-- **后台空间自检。** `preflight` 探针在后台透明窗口中运行，Open Cage 首页及其检查界面即时显示检查状态和结果。新一轮自检只接受与本次会话匹配的完整报告。
-- **microG 与 Play 兼容。** 「一键配置 microG」准备构建时已锁定和校验、保留上游签名的 microG Services，开启设备注册和 Google Play 结算。经签名校验的 Google Play 可发现同一空间内的 Google 账号，并按应用请求拉起结算弹窗。
-- **RC3.16 精简与压缩。** 移除 Release 运行依赖中的 AndroidX、Material Components、toml4j 和 Gson，启用 Release R8 代码压缩和资源压缩。
-- **RC3.17 WebView 时区与自检会话。** `WebViewTimezone` 实现了面向 Android 13 及以上现代 Chromium WebView（156 至 158 及后续采用相同结构的版本）的时区结构化定位与渲染器预热。自检采用串行会话，开始前停止上轮探针，探针销毁时清理回调和 WebView。
-- **RC3.18 Android 14–16（API 34–36）ARM64 多机型适配。** 隐私隔离门禁与子进程预加载扩展至 Android 14 及以上的 ARM64 设备。
-- **RC3.18 VPN 接口过滤。** 移除了单机型 `libc` 样本文件及指纹校验头文件。`getifaddrs` Hook 确认可调用同一 `libc.so` 中的原始函数后过滤隧道接口。需要保留部分接口时，Hook 为保留的接口重新分配并复制节点及其数据，再调用原始 `freeifaddrs` 释放原链表。分配或复制失败时返回错误。
-- **RC3.18 容器与安全加固。** 修复 `UnixFileSystemHook` 的 JNI 类型匹配和 `JniHook` 的偏移校准边界，加固 `FileProvider` 的路径与 Authority 校验。`PreflightRunner` 在安装探针前核验从资源复制的 APK 的 SHA-256、包名与版本号。安装后和缓存命中时均核验已安装探针的包名、版本号、空间 `base.apk` 路径和 SHA-256。清理多余的权限绕过、调试内存读接口和历史测试特例。[安全说明](SECURITY.md)
-- **APK 签名校验。** `PackageParserCompat` 在 `BuildCompat.isPie()` 分支统一调用 `collectCertificates(p, false)`，在 Android 9 及以上（含 Android 14–16）执行 APK 内容签名校验。`BPackageManagerService.parseApkPackage` 遇到 `SecurityException` 或 `PackageParserException` 时拒绝安装。Android 13 及以上仅在旧解析器未返回结果或其反射、链接不可用时尝试 `PackageParserFix`，并检查兼容路径返回的签名。安装时要求新 APK 提供有效签名。覆盖同包名应用时，`signaturesMatch` 比对新旧签名，不匹配则返回 `Signature mismatch for existing package` 安装错误。[安全与安装边界](SECURITY.md#apk-安装与-binder-调用)
+ClaudeBox 是一个从公开源码独立构建的 Android 本机隔离容器，当前版本为 `1.0.0-rc.1`（`versionCode = 10001`），应用 ID 为 `io.github.flysky701.claudebox`，自检探针包名为 `io.github.flysky701.claudebox.preflightprobe`。项目完整对应源码依据 GNU GPL v3.0 协议分发。
 
-Claude-Cage 的定位是桌面端环境与手机远程遥控端。Open Cage 专注于在 Android 设备本机运行免 Root 的独立隔离空间。Claude 支持使用邮箱登录，通过官方邮件中的 Magic Link 或在登录页输入官方验证码继续。
+> [!IMPORTANT]
+> **独立开源与非隶属声明**
+> - ClaudeBox 为独立开源项目，与 Anthropic、Google 或任何闭源商业虚拟容器软件均无隶属、合作或背书关系，相关商标归各自权利人所有。
+> - 本仓库与构建生成的安装包**绝不分发** Google Play、Claude 等任何专有 APK；上述应用须由设备所有者自行获取并导入。
+> - 构建引入的开源组件（`microG Services`、`ByteHook`、`ShadowHook`）均锁定版本并校验 SHA-256（见 [bundle.lock.json](bundle.lock.json) 与 [rebuild.py](rebuild.py)）。
+> - 受容器兼容机制影响，应用采用 `targetSdk = 28` 并使用原生 PLT/Inline Hook 与进程隔离技术，部分系统安全管家或 Play Protect 可能产生误报；来宾与宿主共用同一 Android 应用沙箱与 UID，隔离能力限于该沙箱边界。详情请参阅 [SECURITY.md](SECURITY.md)。
 
-## 真机验证边界
+---
 
-- **构建、审计与真机。** RC3.18（`1.0.0-rc.3.18`）已完成从源码独立构建（干净构建会在本地生成随机 `probe.p12` 用于签名自检探针，故非字节级完全一致构建）、纯 Java 规则单测、符号审计和安全审计。Android 14、15、16 ARM64 跨机型适配与新应用 ID `io.github.flysky701.opencage` 均待真机实测。RC3.15、RC3.16 的旧包名真机记录只覆盖当时测试的设备和配置。[应用构建配置](app/build.gradle)
-- **Google Play 结算。** 真实 Google Play 扣款和收据核销尚未验证。
-- **Claude 登录。** Claude 的 Google 一键登录完整性校验仍在单独推进。
+## 核心能力
+
+- **VPN 强绑定与出口 IPv4 锁定（Fail-Closed）**
+  - 来宾进程的默认网络连接与系统 DNS 强制绑定至当前活跃 VPN；VPN 断开或切换时立即终止受控来宾进程，断线保护独立于检查缓存始终生效。
+  - 出口绑定经当前 VPN 向 `icanhazip.com` 或 `ipify` 核对公网 IPv4，并通过 `ipwho.is` 查询已核对地址的地区与时区；同时支持手动覆盖空间语言和时区。
+  - 启动前自动检查敏感权限限制与 VPN 覆盖状态，检查缓存支持 `0–24` 小时可调（默认 `12` 小时，设为 `0` 即关闭缓存）。
+- **四层隐私隔离栈（SIM / VPN / 时区 / WebView）**
+  - 在 Java/Binder 框架层、Native PLT/Inline Hook 层、子进程 `LD_PRELOAD` 层与 Chromium WebView 层协同隐藏 SIM/运营商信息、净化网络与隧道网卡特征并统一空间时区。
+  - 原生 VPN 接口过滤仅注册 `getifaddrs` Hook，在确认原始 `getifaddrs` 与 `freeifaddrs` 源自同一 `libc.so` 后才安全过滤隧道接口，不依赖单机型 `libc` 指纹样本。
+  - 面向 Android 14–16（API 34–36）ARM64 多机型扩展，并在 Android 13+ 现代 Chromium WebView（156–158 及后续同构版本）上实现结构化时区监控与渲染器预热。
+- **后台空间自检与宿主机阳性对照**
+  - 内置从仓库源码编译并锁定 SHA-256 的独立自检探针（`io.github.flysky701.claudebox.preflightprobe`），于后台透明窗口中以串行会话运行，开始前自动停止上轮残留探针并清理回调与 WebView。
+  - 将空间内实测结果与宿主机外部阳性对照比对，仅接受与本次会话 ID、探针版本及完整标记匹配的报告；探测期间若网络或系统环境变化则立即判定失败。
+- **一键锁定版 microG 与应用校验导入**
+  - 「一键配置 microG」自动校验并安装保留上游签名的锁定版 `microG Services`（开启设备注册与 Google Play 结算支持）。
+  - 支持从设备已安装应用或本地文件导入 APK，完整兼容同版本原签名的 Claude ARM64 分包（Split APKs）及经官方签名校验的 Google Play；支持按名称或包名搜索，移除空间应用不影响设备宿主原应用。
+- **零 AndroidX 极简原生界面与 R8 压缩**
+  - 采用纯原生 Android View 与 Java 17 构建，Release 运行时完全移除 AndroidX、Material Components、toml4j 与 Gson，并启用 R8 代码压缩与资源压缩。
+- **严格 APK 签名校验与容器加固**
+  - Android 9 及以上（含 Android 14–16）统一以 `skipVerify = false` 执行 APK 内容签名验证，拒绝无有效签名的包；覆盖安装同包名应用时强制比对新旧签名，不匹配立即阻断。
+  - 加固 `FileProvider` 路径与 Authority 校验、`UnixFileSystemHook` / `JniHook` 边界，以及探针与内置组件的复制前与安装后双重 SHA-256 校验。
+
+---
+
+## 四层隔离架构
+
+```mermaid
+flowchart TD
+    Host["ClaudeBox 宿主容器 (io.github.flysky701.claudebox · No Root)"]
+    Gate["启动门禁：敏感权限检查 + VPN 覆盖校验 + 出口 IPv4 绑定"]
+    Probe["后台空间自检探针 (io.github.flysky701.claudebox.preflightprobe · 宿主机外部阳性对照)"]
+
+    Host --> Gate
+    Gate --> Probe
+    Probe -->|"本轮会话通过 / 有效缓存命中"| GuestEnv
+
+    subgraph GuestEnv["独立来宾运行空间 (ARM64 · Android 14–16)"]
+        direction TB
+        L1["L1 · Java / Binder 框架层 — SIM 电话接口屏蔽 · ConnectivityManager 净化 · Libcore.os 过滤 · 时区与语言绑定"]
+        L2["L2 · Native PLT / Inline Hook 层 — libcage_privacy.so · ByteHook / ShadowHook · 属性拦截与 getifaddrs 隧道过滤"]
+        L3["L3 · 子进程 LD_PRELOAD 层 — ChildPolicy · libcage_child_properties.so · 将 SIM 与时区策略延续至派生子进程"]
+        L4["L4 · Chromium WebView 时区层 — WebViewTimezone 结构化定位 · 引擎启动前拦截时区广播并预热渲染器 (API 33+)"]
+        Apps["空间来宾应用与服务 — 锁定版 microG Services · 签名校验 Google Play · Claude ARM64 分包"]
+
+        L1 --> L2
+        L2 --> L3
+        L3 --> L4
+        L4 --> Apps
+    end
+
+    Apps -->|"默认网络与 DNS 强制绑定"| VPN["活跃 VPN 隧道 (断开或切换即终止来宾进程)"]
+```
+
+---
+
+## 快速上手
+
+1. **准备环境**
+   - 一台运行 **Android 14–16（ARM64 / `arm64-v8a`）** 的设备，无需 Root。
+   - 自行从源码编译并签名安装 ClaudeBox APK；保持不授予 ClaudeBox 电话等敏感权限。
+   - 建议在系统 VPN 设置中同时开启 **「始终开启 VPN」** 与 **「屏蔽未使用 VPN 的连接」**，并确认 VPN 规则覆盖 `io.github.flysky701.claudebox`。
+2. **连接 VPN 并绑定出口 IP**
+   - 先启用可用 VPN，打开 ClaudeBox 进入 **「出口绑定」** 页面，核对当前公网 IPv4 并锁定出口地区与时区；如有需要，可手动覆盖空间语言和时区。
+3. **一键配置 microG 与登录 Google 账号**
+   - 在空间引导或设置中执行 **「一键配置 microG」**，等待校验并启用设备注册与 Google Play 结算兼容；完成后可在空间内登录 Google 账号。
+4. **导入 Google Play 与 Claude**
+   - 由设备所有者自行获取原版安装包，通过 ClaudeBox 的应用导入入口（从设备已安装应用或本地文件）导入经官方签名校验的 Google Play 以及同版本原签名的完整 Claude ARM64 分包。
+5. **完成空间自检并启动 Claude**
+   - 在首页或 **「启动自检」** 页面运行空间自检，确认权限限制、VPN 覆盖、出口绑定及隔离项全部通过后再启动 Claude。
+   - 登录 Claude 时，推荐使用**邮箱登录**，通过官方邮件中的 **Magic Link** 或在登录页输入官方验证码完成认证。
+
+---
+
+## 兼容性与验证边界
+
+| 能力 / 模块 | 适用范围与门禁 | 当前状态与验证边界 |
+| --- | --- | --- |
+| **隐私隔离栈与子进程预加载** | Android 14–16（API 34–36）· ARM64 (`arm64-v8a`) | `GuestPrivacy` / `NativePrivacy` / `ChildPolicy` 已完成多机型去指纹改造、源码构建、符号审计与安全审计；**跨 OEM 真机实测待完成** |
+| **Chromium WebView 时区隔离** | Android 13+（API 33+）· WebView 156–158+ | 支持结构化定位启动控制器与 `TimeZoneMonitor` 并预热默认渲染器；受现代 Chromium 独立渲染器异步通知机制限制，首脚本时序随版本变化，需按设备实测 |
+| **microG 声明签名兼容层** | Android 15+（API 35+） | 仅在空间内 `PackageManager` 响应中为经校验的 microG 提供声明兼容签名，不改动归档验证与存储；**待真机实测** |
+| **Android 16 账户与 DroidGuard 兼容** | Android 16（API 36） | 包含 `MicrogNativeBinderCompat`、`MicrogKeystoreCompat`（恢复 AndroidKeyStore 平台算法）与空间账户桥接兼容；**待真机实测** |
+| **独立版本构建与包名** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | 已完成干净源码构建（本地随机生成 `probe.p12` 签名自检探针，非字节级完全一致构建）、纯 Java 规则单测与安全审计；**新应用 ID 与多机型组合待真机实测** |
+| **Google Play 真实结算** | 空间内签名校验 Google Play | **未验证**：真实扣款与收据核销尚未实测 |
+| **Claude Google 一键登录** | Google One-Tap 完整性校验 | **推进中**：完整性校验仍在单独推进，现阶段请使用邮箱 Magic Link 或验证码登录 |
+
+---
 
 ## 从源码构建
 
-准备 Python 3.12+、JDK 17、Android SDK Platform 36、Build Tools 36.1.0、NDK 27.0.12077973 和 SDK CMake 3.31.6。在源码根目录运行以下命令，将占位符换成工具安装目录。
+### 构建环境要求
 
-```text
+- **Python** 3.12+
+- **JDK** 17
+- **Android SDK Platform** 36
+- **Android SDK Build-Tools** 36.1.0
+- **Android NDK** 27.0.12077973
+- **Android SDK CMake** 3.31.6
+
+### 执行构建
+
+在仓库根目录运行以下命令（将占位符替换为本机工具目录）：
+
+```bash
 python rebuild.py --sdk <Android-SDK> --jdk <JDK-17>
 ```
 
-- `--microg <APK>` 使用提前下载的锁定版本 microG Services APK，脚本仍会核对 SHA-256。
-- `--privacy-deps <目录>` 使用本地的 `libbytehook.so`、`libshadowhook.so` 和 `libshadowhook_nothing.so`。脚本按 `rebuild.py` 的 `PRIVACY_LIBS` 核对本地库的 SHA-256，并检查 ARM64 ELF 架构。默认构建或本地库缺失时，脚本校验官方 AAR 的 SHA-256 后提取并检查 ARM64 库。[第三方声明与输入摘要](THIRD-PARTY-NOTICES.md)
-- `--offline` 让 Gradle 使用本地依赖缓存。若要让整个构建在离线环境运行，还需提供相应的 microG APK 和官方 AAR 缓存，或使用前面两个选项提供本地输入。
+常用参数说明：
 
-未签名的 Release APK 位于 `app/build/outputs/apk/release/`。安装前须签名，更新同一应用 ID 时须沿用原签名。
+- `--microg <APK>`：指定本地提前下载的锁定版本 microG Services APK，脚本仍会严格核对 `bundle.lock.json` 中的 SHA-256。
+- `--privacy-deps <目录>`：指定本地已验证的 `libbytehook.so`、`libshadowhook.so` 与 `libshadowhook_nothing.so` 目录；脚本按 `rebuild.py` 中的 `PRIVACY_LIBS` 校验 SHA-256 与 ARM64 ELF 架构。默认构建或本地库缺失时，自动下载/读取官方 AAR，按 `PRIVACY_AARS` 校验 SHA-256 后提取 ARM64 库。详情见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+- `--offline`：向 Gradle 传递 `--offline` 以复用本地依赖缓存。若需全流程离线构建，请同时配合 `--microg` 与 `--privacy-deps`（或预置对应缓存文件）。
 
-## 运行纯 Java 规则测试
+构建完成后，未签名的 Release APK 输出于：
 
-`verification/CheckPolicyTest.java` 无需 Android SDK 或设备，覆盖 `CheckPolicy.allowsLaunch` 的权限和 VPN 状态组合，以及 `CheckPolicy.reusable` 的 0–24 小时缓存边界、环境变化和设备重启。以下为在仓库根目录运行的 PowerShell 示例。
+```text
+app/build/outputs/apk/release/
+```
+
+安装前须使用自有密钥对 APK 进行签名；升级同一应用 ID（`io.github.flysky701.claudebox`）时须沿用原签名。
+
+### 运行纯 Java 规则测试
+
+[verification/CheckPolicyTest.java](verification/CheckPolicyTest.java) 无需 Android SDK 或真机，覆盖 `CheckPolicy.allowsLaunch` 的权限与 VPN 状态组合，以及 `CheckPolicy.reusable` 的 `0–24` 小时缓存边界、环境变化与设备重启场景。
+
+> [!NOTE]
+> 虽然对外应用 ID 为 `io.github.flysky701.claudebox`，但 `CheckPolicy.java` 与 `CheckPolicyTest.java` 的内部 Java 包路径保持为 `io.github.flysky701.opencage`。编译与执行时请使用与源码声明一致的全限定类名。
+
+**Windows PowerShell：**
 
 ```powershell
-$classes = Join-Path ([System.IO.Path]::GetTempPath()) ('open-cage-check-' + [guid]::NewGuid())
+$classes = Join-Path ([System.IO.Path]::GetTempPath()) ('claudebox-check-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $classes | Out-Null
 javac -encoding UTF-8 -d $classes `
   app/src/main/java/io/github/flysky701/opencage/CheckPolicy.java `
@@ -59,4 +164,21 @@ javac -encoding UTF-8 -d $classes `
 java -cp $classes io.github.flysky701.opencage.CheckPolicyTest
 ```
 
-编译时使用与 Java 包路径对应的 `CheckPolicy.java` 文件，让测试的 `package` 声明和 `java` 命令的全限定类名保持一致。[测试源码](verification/CheckPolicyTest.java)
+**Linux / macOS：**
+
+```bash
+classes=$(mktemp -d)
+javac -encoding UTF-8 -d "$classes" \
+  app/src/main/java/io/github/flysky701/opencage/CheckPolicy.java \
+  verification/CheckPolicyTest.java
+java -cp "$classes" io.github.flysky701.opencage.CheckPolicyTest
+```
+
+---
+
+## 安全、第三方声明与许可证
+
+- **安全边界与漏洞反馈**：请参阅 [SECURITY.md](SECURITY.md)（包含隔离边界、构建输入校验、APK 签名验证、`BinderHook` `@CriticalNative` 已知局限与私密漏洞报告方式）。
+- **第三方组件与校验摘要**：请参阅 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与内置声明 [app/src/main/assets/bundle/NOTICE.txt](app/src/main/assets/bundle/NOTICE.txt)。
+- **开源许可证**：本项目依据 **GNU General Public License v3.0** 开源，全文见 [LICENSE](LICENSE)。
+- **问题反馈**：一般功能建议与使用问题欢迎在 [GitHub Issues](https://github.com/Flysky701/ClaudeBox/issues) 提交；安全漏洞细节请遵循 [SECURITY.md](SECURITY.md) 通过私密渠道报告。

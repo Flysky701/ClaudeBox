@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer rounded geometric box silhouette -->
+    <path
+        android:pathData="M49.75,30.65 Q54,28.2 58.25,30.65 L72.1,38.65 Q76.34,41.1 76.34,46 L76.34,62 Q76.34,66.9 72.1,69.35 L58.25,77.35 Q54,79.8 49.75,77.35 L35.9,69.35 Q31.66,66.9 31.66,62 L31.66,46 Q31.66,41.1 35.9,38.65 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.62"
+        android:strokeLineJoin="round" />
+
+    <!-- Inward isometric depth ribs -->
+    <path
+        android:pathData="M33.05,41.91 L41.93,47.03 M74.95,41.91 L66.07,47.03 M54,78.19 L54,67.93"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.49"
+        android:strokeLineCap="round" />
+
+    <!-- Radiant star core silhouette -->
+    <path
+        android:pathData="M48.97,48.97 Q54,52.51 59.03,48.97 Q55.49,54 59.03,59.03 Q54,55.49 48.97,59.03 Q52.51,54 48.97,48.97 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M54,42.52 C55.37,49.03 58.97,52.63 65.48,54 C58.97,55.37 55.37,58.97 54,65.48 C52.63,58.97 49.03,55.37 42.52,54 C49.03,52.63 52.63,49.03 54,42.52 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

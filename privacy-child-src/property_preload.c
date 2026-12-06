@@ -78,8 +78,8 @@ __attribute__((constructor)) static void initialize(void) {
     const char* scope = getenv("CAGE_CHILD_SCOPE");
     bool selected = scope != NULL && (
         strcmp(scope, "com.anthropic.claude") == 0 ||
-        strcmp(scope, "io.github.flysky701.opencage.preflightprobe") == 0 ||
-        strcmp(scope, "io.github.flysky701.opencage.probe") == 0);
+        strcmp(scope, "io.github.flysky701.claudebox.preflightprobe") == 0 ||
+        strcmp(scope, "io.github.flysky701.claudebox.probe") == 0);
     bool symbols = real_get != NULL && real_read != NULL && real_callback != NULL;
     bool profile = symbols && elf64 && header.e_machine == EM_AARCH64 &&
         (env_is("CAGE_CHILD_PROFILE", "android-arm64") || env_is("CAGE_CHILD_PROFILE", "android16-arm64")) &&

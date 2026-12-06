@@ -837,7 +837,7 @@ public class BlackBoxCore extends ClientConfiguration {
         String processName = getProcessName(getContext());
         if (processName.equals(BlackBoxCore.getHostPkg())) {
             mProcessType = ProcessType.Main;
-            // Open Cage does not collect logcat on startup.
+            // ClaudeBox does not collect logcat on startup.
         } else if (processName.endsWith(getContext().getString(R.string.black_box_service_name))) {
             mProcessType = ProcessType.Server;
         } else {
@@ -2003,7 +2003,7 @@ public class BlackBoxCore extends ClientConfiguration {
     }
 
     public void sendLogs(String caption, boolean async, LogSendListener listener) {
-        if (listener != null) listener.onFailure("Log upload is unavailable in Open Cage");
+        if (listener != null) listener.onFailure("Log upload is unavailable in ClaudeBox");
     }
 
     private String getDeviceInfoString() {

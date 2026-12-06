@@ -49,7 +49,7 @@ final class ChildPolicy {
             stage = "hostAsset";
             // Use the host context from core initialization.
             Context host = top.niunaijun.blackbox.BlackBoxCore.getContext();
-            boolean hostMatches = host != null && "io.github.flysky701.opencage".equals(host.getApplicationInfo().packageName);
+            boolean hostMatches = host != null && "io.github.flysky701.claudebox".equals(host.getApplicationInfo().packageName);
             Log.i(TAG, "guard.host matches=" + hostMatches);
             if (!hostMatches)
                 throw new IllegalStateException("Host identity unavailable");

@@ -58,7 +58,7 @@ final class NativePrivacy {
             synchronized (observedInterfaces) { interfaces = observedInterfaces.toArray(new String[0]); }
             Log.i("CageNativePrivacy", "java.bind.before.nativeBind");
             nativeSetZone(zone);
-            // Open Cage uses the bundled ByteHook without a host loader bridge.
+            // ClaudeBox uses the bundled ByteHook without a host loader bridge.
             int result = nativeBind(0L, roots.toArray(new String[0]), interfaces, flags, false, nativeArm64);
             Log.i("CageNativePrivacy", "java.bind.after.nativeBind");
             boolean ok = vpn ? (result == 2) : (result > 0);
@@ -80,7 +80,7 @@ final class NativePrivacy {
 
     private static void addPrivateRoots(Set<String> roots, String pkg) {
         Context host = top.niunaijun.blackbox.BlackBoxCore.getContext();
-        if (!"io.github.flysky701.opencage".equals(host.getApplicationInfo().packageName)
+        if (!"io.github.flysky701.claudebox".equals(host.getApplicationInfo().packageName)
                 || !pkg.equals(top.niunaijun.blackbox.app.BActivityThread.getAppPackageName()))
             throw new IllegalStateException("Native policy host/guest mismatch");
         int user = top.niunaijun.blackbox.app.BActivityThread.getUserId();

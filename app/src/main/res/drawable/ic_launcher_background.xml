@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep warm charcoal studio ground (#1A1918) with subtle vertical depth -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="46"
+                android:gradientRadius="68">
+                <item android:offset="0" android:color="#FF262320" />
+                <item android:offset="0.58" android:color="#FF1A1918" />
+                <item android:offset="1" android:color="#FF121110" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle warm terracotta ambient undertone centered behind the box -->
+    <path android:pathData="M54,18 A36,36 0 1,1 54,90 A36,36 0 1,1 54,18 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="36">
+                <item android:offset="0" android:color="#1CD97757" />
+                <item android:offset="0.55" android:color="#0AD97757" />
+                <item android:offset="1" android:color="#00D97757" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

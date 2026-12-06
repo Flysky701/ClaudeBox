@@ -305,8 +305,8 @@ public final class WebViewTimezone {
 
     private static boolean selected(String packageName) {
         return "com.anthropic.claude".equals(packageName)
-            || "io.github.flysky701.opencage.preflightprobe".equals(packageName)
-            || "io.github.flysky701.opencage.probe".equals(packageName);
+            || "io.github.flysky701.claudebox.preflightprobe".equals(packageName)
+            || "io.github.flysky701.claudebox.probe".equals(packageName);
     }
 
     private static boolean supportsProvider(PackageInfo info) {
