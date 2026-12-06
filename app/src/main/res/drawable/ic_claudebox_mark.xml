@@ -6,20 +6,19 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Rounded warm charcoal badge with subtle top-lit rim for both light & dark themes -->
+    <!-- Warm paper squircle badge with subtle stone rim for both light & dark themes -->
     <path
         android:pathData="M12,0.75 L36,0.75 A11.25,11.25 0 0,1 47.25,12 L47.25,36 A11.25,11.25 0 0,1 36,47.25 L12,47.25 A11.25,11.25 0 0,1 0.75,36 L0.75,12 A11.25,11.25 0 0,1 12,0.75 Z"
         android:strokeWidth="0.75">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:type="linear"
-                android:startX="6"
-                android:startY="2"
-                android:endX="42"
-                android:endY="46">
-                <item android:offset="0" android:color="#FF262421" />
-                <item android:offset="0.52" android:color="#FF1A1918" />
-                <item android:offset="1" android:color="#FF131211" />
+                android:type="radial"
+                android:centerX="21"
+                android:centerY="16.5"
+                android:gradientRadius="32">
+                <item android:offset="0" android:color="#FFFFFDF9" />
+                <item android:offset="0.68" android:color="#FFFAF6EF" />
+                <item android:offset="1" android:color="#FFEFE7DA" />
             </gradient>
         </aapt:attr>
         <aapt:attr name="android:strokeColor">
@@ -29,97 +28,40 @@
                 android:startY="0.75"
                 android:endX="24"
                 android:endY="47.25">
-                <item android:offset="0" android:color="#FF4A443D" />
-                <item android:offset="0.5" android:color="#FF35312C" />
-                <item android:offset="1" android:color="#FF272420" />
+                <item android:offset="0" android:color="#FFE5DDD0" />
+                <item android:offset="0.52" android:color="#FFD4C9B8" />
+                <item android:offset="1" android:color="#FFC2B5A2" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Clipped interior box facets and encapsulated warm terracotta radiance -->
-    <group>
-        <clip-path android:pathData="M21.43,9.88 Q24,8.4 26.57,9.88 L34.94,14.72 Q37.51,16.2 37.51,19.16 L37.51,28.84 Q37.51,31.8 34.94,33.28 L26.57,38.12 Q24,39.6 21.43,38.12 L13.06,33.28 Q10.49,31.8 10.49,28.84 L10.49,19.16 Q10.49,16.2 13.06,14.72 Z" />
-
-        <path
-            android:pathData="M24,8.4 L37.51,16.2 L24,24 L10.49,16.2 Z"
-            android:fillColor="#1FF4EDE4" />
-        <path
-            android:pathData="M10.49,16.2 L24,24 L24,39.6 L10.49,31.8 Z"
-            android:fillColor="#0DC8BEB0" />
-        <path
-            android:pathData="M24,24 L37.51,16.2 L37.51,31.8 L24,39.6 Z"
-            android:fillColor="#570A0908" />
-
-        <path android:pathData="M24,8.71 A15.29,15.29 0 1,1 24,39.29 A15.29,15.29 0 1,1 24,8.71 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:type="radial"
-                    android:centerX="24"
-                    android:centerY="24"
-                    android:gradientRadius="15.29">
-                    <item android:offset="0" android:color="#85EE9B7B" />
-                    <item android:offset="0.38" android:color="#47D97757" />
-                    <item android:offset="0.74" android:color="#0FD97757" />
-                    <item android:offset="1" android:color="#00D97757" />
-                </gradient>
-            </aapt:attr>
-        </path>
-    </group>
-
-    <!-- Secondary isometric depth ribs in warm stone (#C8BEB0) -->
+    <!-- Subtle warm-sand interior tint inside the box -->
     <path
-        android:pathData="M11.33,16.69 L16.7,19.79 M36.67,16.69 L31.3,19.79 M24,38.62 L24,32.42"
-        android:strokeColor="#D1C8BEB0"
-        android:strokeWidth="1.44"
-        android:strokeLineCap="round" />
+        android:pathData="M12,24 H36 V33 H12 Z"
+        android:fillColor="#FFECE2D3" />
 
-    <!-- Outer rounded isometric box contour in warm cream-sand (#F4EDE4 -> #C8BEB0) -->
+    <!-- Upper Clawd: head & stubby arms above the front box rail -->
     <path
-        android:pathData="M21.43,9.88 Q24,8.4 26.57,9.88 L34.94,14.72 Q37.51,16.2 37.51,19.16 L37.51,28.84 Q37.51,31.8 34.94,33.28 L26.57,38.12 Q24,39.6 21.43,38.12 L13.06,33.28 Q10.49,31.8 10.49,28.84 L10.49,19.16 Q10.49,16.2 13.06,14.72 Z"
-        android:strokeWidth="2.03"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="11.52"
-                android:startY="8.4"
-                android:endX="36.48"
-                android:endY="39.6">
-                <item android:offset="0" android:color="#FFFAF4EC" />
-                <item android:offset="0.48" android:color="#FFF4EDE4" />
-                <item android:offset="1" android:color="#FFC8BEB0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:pathData="M15,13.5 H33 V19.5 H36 V22.5 H12 V19.5 H15 Z"
+        android:fillColor="#FFD97757" />
 
-    <!-- Secondary diagonal radiant rays -->
+    <!-- Lower Clawd: torso & 4 straight pixel legs visible inside the hollow box -->
     <path
-        android:pathData="M20.81,20.81 Q24,22.96 27.19,20.81 Q25.04,24 27.19,27.19 Q24,25.04 20.81,27.19 Q22.96,24 20.81,20.81 Z"
-        android:fillColor="#C7D97757" />
+        android:pathData="M15,24 H33 V25.5 H31.5 V28.5 H30 V25.5 H28.5 V28.5 H27 V25.5 H21 V28.5 H19.5 V25.5 H18 V28.5 H16.5 V25.5 H15 Z"
+        android:fillColor="#FFD97757" />
 
-    <!-- Primary terracotta-orange (#D97757) radiant star core -->
-    <path android:pathData="M24,17.06 C24.83,20.99 27.01,23.17 30.94,24 C27.01,24.83 24.83,27.01 24,30.94 C23.17,27.01 20.99,24.83 17.06,24 C20.99,23.17 23.17,20.99 24,17.06 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="19.14"
-                android:startY="18.45"
-                android:endX="28.86"
-                android:endY="29.55">
-                <item android:offset="0" android:color="#FFF2A485" />
-                <item android:offset="0.45" android:color="#FFD97757" />
-                <item android:offset="1" android:color="#FFC25937" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Warm highlight inner star (#EE9B7B) -->
+    <!-- Clawd rectangular pixel eyes -->
     <path
-        android:pathData="M24,20.25 C24.47,22.29 25.71,23.53 27.75,24 C25.71,24.47 24.47,25.71 24,27.75 C23.53,25.71 22.29,24.47 20.25,24 C22.29,23.53 23.53,22.29 24,20.25 Z"
-        android:fillColor="#EBEE9B7B" />
+        android:pathData="M18,16.5 H19.5 V19.5 H18 Z M28.5,16.5 H30 V19.5 H28.5 Z"
+        android:fillColor="#FF141413" />
 
-    <!-- Incandescent pinpoint center -->
+    <!-- Hollow open-flap charcoal pixel wireframe box overlaying Clawd's waist (outer CW, inner CCW) -->
     <path
-        android:pathData="M24,23.03 A0.97,0.97 0 1,1 24,24.97 A0.97,0.97 0 1,1 24,23.03 Z"
-        android:fillColor="#F2FFEBD9" />
+        android:pathData="M9,22.5 H39 V24 H37.5 V34.5 H10.5 V24 H9 Z M12,24 V33 H36 V24 Z M7.5,24 H9 V25.5 H7.5 Z M6,25.5 H7.5 V27 H6 Z M39,24 H40.5 V25.5 H39 Z M40.5,25.5 H42 V27 H40.5 Z"
+        android:fillColor="#FF1C1B19" />
+
+    <!-- Forest-green VPN / preflight status pixel -->
+    <path
+        android:pathData="M33,30 H34.5 V31.5 H33 Z"
+        android:fillColor="#FF2B7A57" />
 </vector>
