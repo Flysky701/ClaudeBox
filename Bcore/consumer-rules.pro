@@ -25,8 +25,11 @@
 }
 -keep class * extends android.os.Binder { *; }
 -keep interface * extends android.os.IInterface { *; }
--keep,allowshrinking class android.** { *; }
--keep,allowshrinking class com.android.** { *; }
+# Keep framework compile stubs without allowshrinking so R8 Full Mode does not
+# treat reflectively instantiated platform types (e.g. PackageParser, SigningDetails)
+# or framework-written fields (e.g. PackageParser$Package.mSigningDetails) as dead/null.
+-keep class android.** { *; }
+-keep class com.android.** { *; }
 
 # Hidden Android / MIUI / JVM platform APIs referenced via reflection or stub classes
 -dontwarn android.**

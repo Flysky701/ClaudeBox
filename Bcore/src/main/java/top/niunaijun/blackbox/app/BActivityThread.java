@@ -63,6 +63,7 @@ import top.niunaijun.blackbox.core.CrashHandler;
 import top.niunaijun.blackbox.core.IBActivityThread;
 import top.niunaijun.blackbox.core.IOCore;
 import top.niunaijun.blackbox.core.NativeCore;
+import top.niunaijun.blackbox.core.env.BEnvironment;
 import top.niunaijun.blackbox.core.env.VirtualRuntime;
 import top.niunaijun.blackbox.core.system.user.BUserHandle;
 import top.niunaijun.blackbox.entity.AppConfig;
@@ -184,6 +185,7 @@ public class BActivityThread extends IBActivityThread.Stub {
                             } catch (RemoteException ignored) {
                             }
                             mAppConfig = null;
+                            NativeCore.clearBinderUidContext();
                         }
                     }
                 }, 0);
@@ -399,6 +401,7 @@ public class BActivityThread extends IBActivityThread.Stub {
         }
 
         NativeCore.init(Build.VERSION.SDK_INT);
+        syncNativeBinderUidContext(packageName);
         assert packageContext != null;
         IOCore.get().enableRedirect(packageContext);
 
@@ -483,9 +486,23 @@ public class BActivityThread extends IBActivityThread.Stub {
 
             HookManager.get().checkEnv(HCallbackProxy.class);
         } catch (Exception e) {
+            NativeCore.clearBinderUidContext();
             Slog.e(TAG, "Critical error in handleBindApplication", e);
             throw new RuntimeException("Unable to makeApplication", e);
         }
+    }
+
+    private void syncNativeBinderUidContext(String packageName) {
+        AppConfig config = getAppConfig();
+        if (config == null || packageName == null || config.packageName == null || config.buid <= 0) {
+            NativeCore.clearBinderUidContext();
+            return;
+        }
+        NativeCore.setBinderUidContext(
+                BlackBoxCore.getHostUid(),
+                config.buid,
+                config.userId,
+                BEnvironment.getBinderUidMapFile().getAbsolutePath());
     }
     
     

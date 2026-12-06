@@ -17,6 +17,12 @@ public:
     static void HookJniFun(JNIEnv *env, const char *class_name, const char *method_name, const char *sign, void * new_fun, void ** orig_fun,
                            bool is_static);
     static void HookJniFun(JNIEnv *env, jobject java_method, void *new_fun, void **orig_fun, bool is_static);
+    static bool HookCriticalNativeFun(JNIEnv *env, const char *class_name, const char *method_name,
+                                      const char *sign, void *new_fun, void **orig_fun, bool is_static);
+    static bool GetNativeMethodInfo(JNIEnv *env, const char *class_name, const char *method_name,
+                                    const char *sign, bool is_static, uint32_t *out_flags,
+                                    void **out_native_fn);
+    static bool IsCriticalNative(uint32_t access_flags);
 };
 
 #endif 

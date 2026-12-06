@@ -12,7 +12,7 @@ ClaudeBox 无需 Root。来宾进程和宿主在同一 Android 应用沙箱内�
 
 ## 真机验证边界
 
-- **构建、审计与真机。** ClaudeBox `1.0.0-rc.1`（`versionCode = 10001`）已完成从源码独立构建（干净构建会在本地生成随机 `probe.p12` 用于签名自检探针，故非字节级完全一致构建）、纯 Java 规则单测、符号审计和安全审计。Android 14、15、16 ARM64 多机型适配与新应用 ID `io.github.flysky701.claudebox`（自检探针包名 `io.github.flysky701.claudebox.preflightprobe`）均待真机实测。[应用构建配置](app/build.gradle)
+- **构建、审计与真机。** ClaudeBox `1.0.0-rc.1`（`versionCode = 10001`，应用 ID `io.github.flysky701.claudebox`，自检探针包名 `io.github.flysky701.claudebox.preflightprobe`）已完成从源码独立构建（干净构建会在本地生成随机 `probe.p12` 用于签名自检探针，故非字节级完全一致构建）、纯 Java 规则单测、符号审计与安全审计；并在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 上通过冷安装、内置 `microG Services` 自动安装及空间内自检探针 **15 / 15 通过（0 崩溃）** 实测。Android 14 / 15 与更多 OEM 机型的 Android 16 适配仍待真机实测。[应用构建配置](app/build.gradle)
 - **Google Play 结算。** 真实 Google Play 扣款和收据核销尚未验证。
 - **Claude 登录。** Claude 的 Google 一键登录完整性校验仍在单独推进。
 
@@ -26,7 +26,7 @@ ClaudeBox 无需 Root。来宾进程和宿主在同一 Android 应用沙箱内�
 
 - **APK 证书收集。** `PackageParserCompat` 在 `BuildCompat.isPie()` 分支统一调用 `collectCertificates(p, false)`，以 `skipVerify = false` 执行 APK 内容签名校验。该分支覆盖 Android 9（API 28）及以上，包括 Android 14–16，也识别 `SDK_INT = 27` 且 `PREVIEW_SDK_INT = 1` 的预览版。`BPackageManagerService.parseApkPackage` 检查异常链，遇到 `SecurityException` 或 `PackageParserException` 时直接拒绝安装。只有旧解析器未返回解析器实例或包对象，或异常被判定为反射、链接不可用（`legacyUnavailable`）时，Android 13（API 33）及以上才尝试 `PackageParserFix`。兼容路径从系统包管理器读取 APK 签名，并通过 `hasValidSignatures` 要求签名数组有条目且每项均非空。
 - **安装与覆盖安装。** `BPackageManagerService.installPackageAsUserLocked` 从新 APK 提取签名，并用 `hasValidSignatures` 检查签名数组。不符合要求时返回 `No valid APK certificates found.`。容器包表已有同包名应用时，`signaturesMatch` 要求新旧签名集合一致。签名不匹配时立即返回 `Signature mismatch for existing package` 安装错误。校验通过后，更新流程沿用已有包的应用 ID 和用户状态。
-- **Binder 调用 UID（已知局限）。** `BinderHook` 当前保留上游 BlackBox 的 JNI Hook 实现（调用 `NativeCore.getCallingUid` 映射进程 UID），尚未针对 Android 8–16 的 `@CriticalNative` 路径单独实现零 JNI 原生通道，该项保留为后续真机验证后再优化的已知局限。
+- **Binder 调用 UID（`@CriticalNative` 零 JNI 通道）。** `BinderHook` 按平台版本识别 `ArtMethod` 的 `kAccCriticalNative` 标志位（API 26–30 为 `0x00200000`，API 31+ 为 `0x00100000`）。当 `android/os/Binder.getCallingUid()` 带有 `@CriticalNative` 标志时，Hook 保留该标志位不剥离，并通过纯 C++ 零 JNI 函数（不触碰 `JNIEnv*`、不分配内存、不加锁、不发起 IPC）处理映射：先调用原始 `@CriticalNative` `getCallingUid` 与 `getCallingPid`，同进程调用走自 PID 快速路径返回当前来宾虚拟 UID，跨进程调用则从无锁 4 KB seqlock 保护的共享 `mmap` 表（`<hostDataDir>/blackbox/system/binder_uid_map.bin`，权限 `0600`，由宿主服务端预置 4096 字节并在进程生命周期下原子更新，来宾侧只读映射并执行有界重试）查询 `(calling_pid, user_id)` 映射；未命中、校验异常或竞争超限时均 fail-closed 返回原始 UID，保持跨进程调用方校验语义。仅当目标方法不带 `@CriticalNative` 时回退使用传统 JNI Hook 路径。
 
 ## 私下报告安全问题
 

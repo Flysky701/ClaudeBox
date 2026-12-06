@@ -40,6 +40,12 @@ public class NativeCore {
 
     public static native boolean disableResourceLoading();
 
+    public static native void setBinderUidContext(int hostUid, int ownBuid, int userId, String mapPath);
+
+    public static native void clearBinderUidContext();
+
+    public static native void updateBinderUidMap(String mapPath, int[] pids, int[] userIds, int[] buids);
+
     public static int getCallingUid(int origCallingUid) {
         if (origCallingUid != BlackBoxCore.getHostUid() || Boolean.TRUE.equals(sReentrantGuard.get()))
             return origCallingUid;

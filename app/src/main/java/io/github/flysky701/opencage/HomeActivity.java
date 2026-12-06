@@ -664,7 +664,7 @@ public final class HomeActivity extends Activity {
 
     private void overviewRow(LinearLayout parent, String symbol, String title, String detail,
             String pillText, Tone tone, Runnable action) {
-        if (parent.getChildCount() != 0) insetDivider(parent, 58);
+        if (parent.getChildCount() != 0) insetDivider(parent, 58, 14);
         LinearLayout entry = row();
         entry.setMinimumHeight(dp(56));
         entry.setPadding(dp(14), dp(11), dp(12), dp(11));
@@ -1582,7 +1582,7 @@ public final class HomeActivity extends Activity {
     }
 
     private void settingRow(LinearLayout parent, String symbol, String title, String value, Runnable action) {
-        if (parent.getChildCount() != 0) insetDivider(parent, 46);
+        if (parent.getChildCount() != 0) insetDivider(parent, 46, 14);
         LinearLayout entry = row();
         entry.setMinimumHeight(dp(56));
         entry.setPadding(dp(15), dp(12), dp(14), dp(12));
@@ -2046,15 +2046,15 @@ public final class HomeActivity extends Activity {
     }
 
     private void appDivider(LinearLayout parent) {
-        insetDivider(parent, 66);
+        insetDivider(parent, 65, 16);
     }
 
-    private void insetDivider(LinearLayout parent, int inset) {
+    private void insetDivider(LinearLayout parent, int start, int end) {
         View line = new View(this);
         line.setBackgroundColor(theme.line);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(1));
-        params.setMarginStart(dp(inset));
-        params.setMarginEnd(dp(inset));
+        params.setMarginStart(dp(start));
+        params.setMarginEnd(dp(end));
         parent.addView(line, params);
     }
 

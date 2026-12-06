@@ -166,6 +166,111 @@ void JniHook::HookJniFun(JNIEnv *env, jobject java_method, void *new_fun,
     }
 }
 
+bool JniHook::IsCriticalNative(uint32_t access_flags) {
+    if ((access_flags & kAccNative) == 0) {
+        return false;
+    }
+    const uint32_t critical_flag = GetCriticalNativeFlag(HookEnv.api_level);
+    return (access_flags & critical_flag) == critical_flag;
+}
+
+bool JniHook::GetNativeMethodInfo(JNIEnv *env, const char *class_name, const char *method_name,
+                                  const char *sign, bool is_static, uint32_t *out_flags,
+                                  void **out_native_fn) {
+    if (out_flags) *out_flags = 0;
+    if (out_native_fn) *out_native_fn = nullptr;
+    if (!env || !class_name || !method_name || !sign ||
+        HookEnv.art_method_native_offset == 0 || HookEnv.art_method_flags_offset == 0) {
+        return false;
+    }
+    jclass clazz = env->FindClass(class_name);
+    if (!clazz) {
+        env->ExceptionClear();
+        return false;
+    }
+    jmethodID method = is_static
+            ? env->GetStaticMethodID(clazz, method_name, sign)
+            : env->GetMethodID(clazz, method_name, sign);
+    if (!method) {
+        env->ExceptionClear();
+        env->DeleteLocalRef(clazz);
+        return false;
+    }
+    auto *artMethod = static_cast<uintptr_t *>(GetArtMethod(env, clazz, method, is_static));
+    env->DeleteLocalRef(clazz);
+    if (!artMethod) {
+        return false;
+    }
+    const uint32_t flags = GetAccessFlags(reinterpret_cast<const char *>(artMethod));
+    if ((flags & kAccNative) == 0) {
+        return false;
+    }
+    if (out_flags) *out_flags = flags;
+    if (out_native_fn) *out_native_fn = reinterpret_cast<void *>(artMethod[HookEnv.art_method_native_offset]);
+    return true;
+}
+
+bool JniHook::HookCriticalNativeFun(JNIEnv *env, const char *class_name, const char *method_name,
+                                    const char *sign, void *new_fun, void **orig_fun, bool is_static) {
+    if (!env || !class_name || !method_name || !sign || !new_fun || !orig_fun ||
+        HookEnv.art_method_native_offset == 0 || HookEnv.art_method_flags_offset == 0) {
+        return false;
+    }
+    jclass clazz = env->FindClass(class_name);
+    if (!clazz) {
+        ALOGD("findClass fail: %s %s", class_name, method_name);
+        env->ExceptionClear();
+        return false;
+    }
+    jmethodID method = is_static
+            ? env->GetStaticMethodID(clazz, method_name, sign)
+            : env->GetMethodID(clazz, method_name, sign);
+    if (!method) {
+        env->ExceptionClear();
+        env->DeleteLocalRef(clazz);
+        ALOGD("get method id fail: %s %s", class_name, method_name);
+        return false;
+    }
+    auto *artMethod = static_cast<uintptr_t *>(GetArtMethod(env, clazz, method, is_static));
+    if (!artMethod) {
+        env->DeleteLocalRef(clazz);
+        return false;
+    }
+    const uint32_t flags = GetAccessFlags(reinterpret_cast<const char *>(artMethod));
+    if (!IsCriticalNative(flags)) {
+        env->DeleteLocalRef(clazz);
+        ALOGE("Skipping critical native hook: %s.%s is not @CriticalNative (flags=0x%x)",
+              class_name, method_name, flags);
+        return false;
+    }
+    void *current = reinterpret_cast<void *>(artMethod[HookEnv.art_method_native_offset]);
+    if (!current || current == new_fun) {
+        env->DeleteLocalRef(clazz);
+        return current == new_fun;
+    }
+    bool wrote_orig = (__atomic_load_n(orig_fun, __ATOMIC_RELAXED) == nullptr);
+    if (wrote_orig) {
+        __atomic_store_n(orig_fun, current, __ATOMIC_RELEASE);
+    }
+    // Preserve kAccCriticalNative untouched so AOT callers invoking the zero-JNI ABI stay valid.
+    JNINativeMethod gMethods[] = {
+            {method_name, sign, new_fun},
+    };
+    jint result = env->RegisterNatives(clazz, gMethods, 1);
+    env->DeleteLocalRef(clazz);
+    if (result < 0) {
+        env->ExceptionClear();
+        if (wrote_orig) {
+            __atomic_store_n(orig_fun, nullptr, __ATOMIC_RELEASE);
+        }
+        ALOGE("critical native hook error. class: %s, method: %s", class_name, method_name);
+        return false;
+    }
+    ALOGD("register critical native class: %s, method: %s success! (flags=0x%x)",
+          class_name, method_name, flags);
+    return true;
+}
+
 void
 JniHook::HookJniFun(JNIEnv *env, const char *class_name, const char *method_name, const char *sign,
                     void *new_fun, void **orig_fun, bool is_static) {
@@ -200,21 +305,28 @@ JniHook::HookJniFun(JNIEnv *env, const char *class_name, const char *method_name
         ALOGD("Skipping hook for non-native method: %s.%s", class_name, method_name);
         return;
     }
+    const uint32_t flags = GetAccessFlags(reinterpret_cast<const char *>(artMethod));
+    if (IsCriticalNative(flags)) {
+        env->DeleteLocalRef(clazz);
+        ALOGE("Refusing standard JNI hook on @CriticalNative method: %s.%s (flags=0x%x)",
+              class_name, method_name, flags);
+        return;
+    }
     void *current = reinterpret_cast<void *>(artMethod[HookEnv.art_method_native_offset]);
     if (!current || current == new_fun) {
         env->DeleteLocalRef(clazz);
         return;
     }
-    bool wrote_orig = (*orig_fun == nullptr);
+    bool wrote_orig = (__atomic_load_n(orig_fun, __ATOMIC_RELAXED) == nullptr);
     if (wrote_orig) {
-        *orig_fun = current;
+        __atomic_store_n(orig_fun, current, __ATOMIC_RELEASE);
     }
     jint result = env->RegisterNatives(clazz, gMethods, 1);
     env->DeleteLocalRef(clazz);
     if (result < 0) {
         env->ExceptionClear();
         if (wrote_orig) {
-            *orig_fun = nullptr;
+            __atomic_store_n(orig_fun, nullptr, __ATOMIC_RELEASE);
         }
         ALOGE("jni hook error. class：%s, method：%s", class_name, method_name);
         return;

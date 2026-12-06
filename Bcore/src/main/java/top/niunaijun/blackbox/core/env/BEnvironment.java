@@ -55,6 +55,10 @@ public class BEnvironment {
         return new File(getSystemDir(), "uid.conf");
     }
 
+    public static File getBinderUidMapFile() {
+        return new File(getSystemDir(), "binder_uid_map.bin");
+    }
+
     public static File getSharedUserConf() {
         return new File(getSystemDir(), "shared-user.conf");
     }

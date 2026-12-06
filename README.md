@@ -103,11 +103,11 @@ flowchart TD
 
 | 能力 / 模块 | 适用范围与门禁 | 当前状态与验证边界 |
 | --- | --- | --- |
-| **隐私隔离栈与子进程预加载** | Android 14–16（API 34–36）· ARM64 (`arm64-v8a`) | `GuestPrivacy` / `NativePrivacy` / `ChildPolicy` 已完成多机型去指纹改造、源码构建、符号审计与安全审计；**跨 OEM 真机实测待完成** |
-| **Chromium WebView 时区隔离** | Android 13+（API 33+）· WebView 156–158+ | 支持结构化定位启动控制器与 `TimeZoneMonitor` 并预热默认渲染器；受现代 Chromium 独立渲染器异步通知机制限制，首脚本时序随版本变化，需按设备实测 |
-| **microG 声明签名兼容层** | Android 15+（API 35+） | 仅在空间内 `PackageManager` 响应中为经校验的 microG 提供声明兼容签名，不改动归档验证与存储；**待真机实测** |
-| **Android 16 账户与 DroidGuard 兼容** | Android 16（API 36） | 包含 `MicrogNativeBinderCompat`、`MicrogKeystoreCompat`（恢复 AndroidKeyStore 平台算法）与空间账户桥接兼容；**待真机实测** |
-| **独立版本构建与包名** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | 已完成干净源码构建（本地随机生成 `probe.p12` 签名自检探针，非字节级完全一致构建）、纯 Java 规则单测与安全审计；**新应用 ID 与多机型组合待真机实测** |
+| **隐私隔离栈与子进程预加载** | Android 14–16（API 34–36）· ARM64 (`arm64-v8a`) | 已在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 上通过 4 层隐私隔离激活与 15/15 空间自检（0 崩溃）；**Android 14 / 15 及更多 OEM 机型待真机实测** |
+| **Chromium WebView 时区隔离** | Android 13+（API 33+）· WebView 156–158+ | 已在 Xiaomi 15 Pro（Android 16）空间自检中通过 `webview.ARMED_BEFORE_ENGINE` 与网页时区检测；受现代 Chromium 独立渲染器异步通知机制限制，不同 WebView 版本与 OEM 设备的首脚本时序仍需按设备实测 |
+| **microG 声明签名兼容层** | Android 15+（API 35+） | 仅在空间内 `PackageManager` 响应中为经校验的 microG 提供声明兼容签名，不改动归档验证与存储；**端到端登录与多机型实测待完成** |
+| **Android 16 账户与 DroidGuard 兼容** | Android 16（API 36） | 包含 `MicrogNativeBinderCompat`、`MicrogKeystoreCompat`（恢复 AndroidKeyStore 平台算法）与空间账户桥接兼容；内置 `microG Services` 自动安装已在 Xiaomi 15 Pro（Android 16）验证通过，**完整账户登录与 DroidGuard 端到端链路待真机实测** |
+| **独立版本构建与包名** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | 已完成干净源码构建（本地随机生成 `probe.p12` 签名自检探针，非字节级完全一致构建）、纯 Java 规则单测（17/17）、安全审计，并在 **Xiaomi 15 Pro（Android 16 / API 36）** 通过冷安装、microG 自动安装及 **15/15 空间自检（0 崩溃）**；**Android 14 / 15 与多 OEM 真机矩阵待实测** |
 | **Google Play 真实结算** | 空间内签名校验 Google Play | **未验证**：真实扣款与收据核销尚未实测 |
 | **Claude Google 一键登录** | Google One-Tap 完整性校验 | **推进中**：完整性校验仍在单独推进，现阶段请使用邮箱 Magic Link 或验证码登录 |
 
@@ -178,7 +178,7 @@ java -cp "$classes" io.github.flysky701.opencage.CheckPolicyTest
 
 ## 安全、第三方声明与许可证
 
-- **安全边界与漏洞反馈**：请参阅 [SECURITY.md](SECURITY.md)（包含隔离边界、构建输入校验、APK 签名验证、`BinderHook` `@CriticalNative` 已知局限与私密漏洞报告方式）。
+- **安全边界与漏洞反馈**：请参阅 [SECURITY.md](SECURITY.md)（包含隔离边界、构建输入校验、APK 签名验证、`BinderHook` `@CriticalNative` 零 JNI 通道与私密漏洞报告方式）。
 - **第三方组件与校验摘要**：请参阅 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与内置声明 [app/src/main/assets/bundle/NOTICE.txt](app/src/main/assets/bundle/NOTICE.txt)。
 - **开源许可证**：本项目依据 **GNU General Public License v3.0** 开源，全文见 [LICENSE](LICENSE)。
 - **问题反馈**：一般功能建议与使用问题欢迎在 [GitHub Issues](https://github.com/Flysky701/ClaudeBox/issues) 提交；安全漏洞细节请遵循 [SECURITY.md](SECURITY.md) 通过私密渠道报告。

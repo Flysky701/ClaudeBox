@@ -14,16 +14,22 @@ import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Build;
 import android.os.RemoteException;
 import android.text.TextUtils;
+import android.util.ArraySet;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -835,7 +841,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             }
 
             Class<?> pkgClass = Class.forName("android.content.pm.PackageParser$Package");
-            java.lang.reflect.Constructor<?> ctor = pkgClass.getDeclaredConstructor(String.class);
+            Constructor<?> ctor = pkgClass.getDeclaredConstructor(String.class);
             ctor.setAccessible(true);
             PackageParser.Package pkg = (PackageParser.Package) ctor.newInstance(pi.packageName);
 
@@ -847,15 +853,17 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             pkg.mAppMetaData = pi.applicationInfo.metaData;
             pkg.mSharedUserId = pi.sharedUserId;
             pkg.mSharedUserLabel = pi.sharedUserLabel;
-            try {
-                pkg.mSignatures = sigs;
-            } catch (LinkageError directAccessUnavailable) {
-                java.lang.reflect.Field sigField = pkgClass.getDeclaredField("mSignatures");
-                sigField.setAccessible(true);
-                sigField.set(pkg, sigs);
+            if (!populatePackageSignatures(pkgClass, pkg, pi, sigs)) {
+                Slog.e(TAG, "parserApkCompat failed: unable to populate verified signing metadata for " + pi.packageName);
+                return null;
             }
             if (pkg.requestedPermissions != null && pi.requestedPermissions != null) {
                 Collections.addAll(pkg.requestedPermissions, pi.requestedPermissions);
+            }
+            Signature[] storedSigs = extractSignatures(pkg);
+            if (!signaturesMatch(sigs, storedSigs)) {
+                Slog.e(TAG, "parserApkCompat failed: stored signatures do not match verified signers for " + pi.packageName);
+                return null;
             }
 
             Slog.d(TAG, "parserApkCompat OK: " + pi.packageName + " sigs=" + sigs.length);
@@ -866,13 +874,267 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         }
     }
 
+    private static boolean populatePackageSignatures(Class<?> pkgClass, PackageParser.Package pkg,
+                                                     PackageInfo pi, Signature[] sigs) {
+        boolean populated = false;
+        Field signingDetailsField = findField(pkgClass, "mSigningDetails");
+        if (signingDetailsField != null) {
+            Object signingDetails = buildSigningDetails(signingDetailsField.getType(), pi, sigs);
+            if (signingDetails != null) {
+                try {
+                    signingDetailsField.set(pkg, signingDetails);
+                    populated = true;
+                } catch (Throwable t) {
+                    Slog.w(TAG, "Failed to assign mSigningDetails on PackageParser$Package", t);
+                }
+            }
+        }
+        // Only populate legacy mSignatures when the platform class actually declares it
+        // (removed on Android 9+ / API 28+, where mSigningDetails holds signing state).
+        Field sigField = findField(pkgClass, "mSignatures");
+        if (sigField != null) {
+            try {
+                sigField.set(pkg, sigs.clone());
+                populated = true;
+            } catch (Throwable t) {
+                Slog.w(TAG, "Failed to assign mSignatures on PackageParser$Package", t);
+            }
+        }
+        return populated;
+    }
+
+    private static Object buildSigningDetails(Class<?> targetType, PackageInfo pi, Signature[] sigs) {
+        if (targetType == null || !hasValidSignatures(sigs)) {
+            return null;
+        }
+        Object existingDetails = extractPlatformSigningDetails(pi);
+        if (existingDetails != null && targetType.isInstance(existingDetails)) {
+            Signature[] existingSigs = extractSignaturesFromSigningDetails(existingDetails);
+            if (signaturesMatch(sigs, existingSigs)) {
+                return existingDetails;
+            }
+        }
+
+        int schemeVersion = extractSignatureSchemeVersion(pi, existingDetails);
+        Signature[] pastSigs = extractPastSigningCertificates(pi, existingDetails);
+        Signature[] sigCopy = sigs.clone();
+        Signature[] pastCopy = hasValidSignatures(pastSigs) ? pastSigs.clone() : null;
+
+        if (pastCopy != null) {
+            Object built = tryConstruct(targetType,
+                    new Class<?>[]{Signature[].class, int.class, Signature[].class},
+                    new Object[]{sigCopy, schemeVersion, pastCopy});
+            if (built != null) {
+                return built;
+            }
+        }
+        Object built = tryConstruct(targetType,
+                new Class<?>[]{Signature[].class, int.class},
+                new Object[]{sigCopy, schemeVersion});
+        if (built != null) {
+            return built;
+        }
+        if (pastCopy == null) {
+            built = tryConstruct(targetType,
+                    new Class<?>[]{Signature[].class, int.class, Signature[].class},
+                    new Object[]{sigCopy, schemeVersion, null});
+            if (built != null) {
+                return built;
+            }
+        }
+        Object publicKeys = extractPublicKeys(existingDetails);
+        built = tryConstruct(targetType,
+                new Class<?>[]{Signature[].class, int.class, ArraySet.class, Signature[].class},
+                new Object[]{sigCopy, schemeVersion, publicKeys, pastCopy});
+        if (built != null) {
+            return built;
+        }
+        return tryBuildSigningDetailsWithBuilder(targetType, sigCopy, schemeVersion, pastCopy);
+    }
+
+    private static Object extractPlatformSigningDetails(PackageInfo pi) {
+        if (pi == null || !BuildCompat.isPie() || pi.signingInfo == null) {
+            return null;
+        }
+        return readFieldValue(pi.signingInfo, "mSigningDetails");
+    }
+
+    private static int extractSignatureSchemeVersion(PackageInfo pi, Object existingDetails) {
+        if (Build.VERSION.SDK_INT >= 35 && pi != null && pi.signingInfo != null) {
+            Object value = invokeNoArgMethod(pi.signingInfo, "getSchemeVersion");
+            if (value instanceof Integer && (Integer) value > 0) {
+                return (Integer) value;
+            }
+        }
+        if (existingDetails != null) {
+            Object value = invokeNoArgMethod(existingDetails, "getSignatureSchemeVersion");
+            if (value instanceof Integer && (Integer) value > 0) {
+                return (Integer) value;
+            }
+            value = readFieldValue(existingDetails, "signatureSchemeVersion");
+            if (value instanceof Integer && (Integer) value > 0) {
+                return (Integer) value;
+            }
+            value = readFieldValue(existingDetails, "mSignatureSchemeVersion");
+            if (value instanceof Integer && (Integer) value > 0) {
+                return (Integer) value;
+            }
+        }
+        // Default to APK Signature Scheme v2 (valid non-UNKNOWN scheme version).
+        return 2;
+    }
+
+    private static Signature[] extractPastSigningCertificates(PackageInfo pi, Object existingDetails) {
+        if (BuildCompat.isPie() && pi != null && pi.signingInfo != null) {
+            SigningInfo info = pi.signingInfo;
+            if (info.hasPastSigningCertificates() && !info.hasMultipleSigners()) {
+                Signature[] history = info.getSigningCertificateHistory();
+                if (hasValidSignatures(history)) {
+                    return history;
+                }
+            }
+        }
+        if (existingDetails != null) {
+            Object value = invokeNoArgMethod(existingDetails, "getPastSigningCertificates");
+            if (value instanceof Signature[] && hasValidSignatures((Signature[]) value)) {
+                return (Signature[]) value;
+            }
+            value = readFieldValue(existingDetails, "pastSigningCertificates");
+            if (value instanceof Signature[] && hasValidSignatures((Signature[]) value)) {
+                return (Signature[]) value;
+            }
+            value = readFieldValue(existingDetails, "mPastSigningCertificates");
+            if (value instanceof Signature[] && hasValidSignatures((Signature[]) value)) {
+                return (Signature[]) value;
+            }
+        }
+        return null;
+    }
+
+    private static Object extractPublicKeys(Object existingDetails) {
+        if (existingDetails == null) {
+            return null;
+        }
+        Object value = invokeNoArgMethod(existingDetails, "getPublicKeys");
+        if (value instanceof ArraySet) {
+            return value;
+        }
+        value = readFieldValue(existingDetails, "publicKeys");
+        if (value instanceof ArraySet) {
+            return value;
+        }
+        value = readFieldValue(existingDetails, "mPublicKeys");
+        return value instanceof ArraySet ? value : null;
+    }
+
+    private static Object tryBuildSigningDetailsWithBuilder(Class<?> targetType, Signature[] sigs,
+                                                            int schemeVersion, Signature[] pastSigs) {
+        try {
+            Class<?> builderClass = Class.forName(targetType.getName() + "$Builder");
+            Constructor<?> builderCtor = builderClass.getDeclaredConstructor();
+            builderCtor.setAccessible(true);
+            Object builder = builderCtor.newInstance();
+            Method setSignatures = builderClass.getMethod("setSignatures", Signature[].class);
+            setSignatures.invoke(builder, (Object) sigs);
+            Method setScheme = builderClass.getMethod("setSignatureSchemeVersion", int.class);
+            setScheme.invoke(builder, schemeVersion);
+            if (pastSigs != null) {
+                Method setPast = builderClass.getMethod("setPastSigningCertificates", Signature[].class);
+                setPast.invoke(builder, (Object) pastSigs);
+            }
+            Method build = builderClass.getMethod("build");
+            Object result = build.invoke(builder);
+            return targetType.isInstance(result) ? result : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object tryConstruct(Class<?> clazz, Class<?>[] paramTypes, Object[] args) {
+        try {
+            Constructor<?> ctor = clazz.getDeclaredConstructor(paramTypes);
+            ctor.setAccessible(true);
+            return ctor.newInstance(args);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Field findField(Class<?> clazz, String name) {
+        for (Class<?> current = clazz; current != null && current != Object.class; current = current.getSuperclass()) {
+            try {
+                Field field = current.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static Object readFieldValue(Object target, String name) {
+        if (target == null) return null;
+        Field field = findField(target.getClass(), name);
+        if (field == null) return null;
+        try {
+            return field.get(target);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object invokeNoArgMethod(Object target, String name) {
+        if (target == null) return null;
+        try {
+            Method method = target.getClass().getMethod(name);
+            method.setAccessible(true);
+            return method.invoke(target);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     static Signature[] extractSignatures(PackageParser.Package pkg) {
         if (pkg == null) return null;
-        if (BuildCompat.isPie() && pkg.mSigningDetails != null) {
-            Signature[] signatures = pkg.mSigningDetails.signatures;
-            if (signatures != null && signatures.length > 0) return signatures;
+        if (BuildCompat.isPie()) {
+            Object signingDetails;
+            try {
+                signingDetails = pkg.mSigningDetails;
+            } catch (LinkageError fieldLayoutChanged) {
+                signingDetails = readFieldValue(pkg, "mSigningDetails");
+            }
+            Signature[] signatures = extractSignaturesFromSigningDetails(signingDetails);
+            if (signatures != null && signatures.length > 0) {
+                return signatures;
+            }
         }
-        return pkg.mSignatures;
+        try {
+            return pkg.mSignatures;
+        } catch (LinkageError fieldRemoved) {
+            Object legacy = readFieldValue(pkg, "mSignatures");
+            return legacy instanceof Signature[] ? (Signature[]) legacy : null;
+        }
+    }
+
+    static Signature[] extractSignaturesFromSigningDetails(Object signingDetails) {
+        if (signingDetails == null) return null;
+        if (signingDetails instanceof PackageParser.SigningDetails) {
+            try {
+                Signature[] signatures = ((PackageParser.SigningDetails) signingDetails).signatures;
+                if (signatures != null) return signatures;
+            } catch (LinkageError ignored) {
+            }
+        }
+        Object sigs = readFieldValue(signingDetails, "signatures");
+        if (sigs instanceof Signature[]) {
+            return (Signature[]) sigs;
+        }
+        sigs = invokeNoArgMethod(signingDetails, "getSignatures");
+        if (sigs instanceof Signature[]) {
+            return (Signature[]) sigs;
+        }
+        sigs = readFieldValue(signingDetails, "mSignatures");
+        return sigs instanceof Signature[] ? (Signature[]) sigs : null;
     }
 
     static Signature[] extractSignatures(BPackage pkg) {

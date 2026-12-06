@@ -103,11 +103,11 @@ flowchart TD
 
 | Capability / Module | Scope & API Gate | Current Status & Verification Boundary |
 | --- | --- | --- |
-| **Privacy Isolation Stack & Child Preload** | Android 14–16 (API 34–36) · ARM64 (`arm64-v8a`) | Fingerprint-free multi-device `GuestPrivacy` / `NativePrivacy` / `ChildPolicy` stack has passed source build, symbol audit, and security audit; **multi-OEM real-device testing pending** |
-| **Chromium WebView Timezone Isolation** | Android 13+ (API 33+) · WebView 156–158+ | Structural startup-controller / `TimeZoneMonitor` discovery and renderer pre-warming implemented; first-script timing varies with asynchronous isolated renderer updates and requires device verification |
-| **microG Signature Compatibility** | Android 15+ (API 35+) | Scoped strictly to guest `PackageManager` queries for verified microG packages without altering archive verification or package storage; **real-device testing pending** |
-| **Android 16 Account & DroidGuard Compat** | Android 16 (API 36) | Includes `MicrogNativeBinderCompat`, `MicrogKeystoreCompat` (AndroidKeyStore platform algorithm restoration), and guest account bridge compatibility; **real-device testing pending** |
-| **Independent Build & App ID** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | Clean source build (generates a fresh local `probe.p12` to sign the probe APK, so builds are not byte-identical), pure-Java policy tests, symbol audit, and security audit passed; **new app ID & multi-device matrix pending real-device testing** |
+| **Privacy Isolation Stack & Child Preload** | Android 14–16 (API 34–36) · ARM64 (`arm64-v8a`) | Verified on **Xiaomi 15 Pro (Android 16 / API 36, ARM64)** with full 4-layer privacy stack active and 15/15 in-space preflight checks passing (0 crashes); **Android 14 / 15 and broader multi-OEM testing pending** |
+| **Chromium WebView Timezone Isolation** | Android 13+ (API 33+) · WebView 156–158+ | Passed `webview.ARMED_BEFORE_ENGINE` and WebView timezone preflight check on Xiaomi 15 Pro (Android 16); first-script timing still varies with asynchronous isolated renderer updates across WebView builds and OEMs |
+| **microG Signature Compatibility** | Android 15+ (API 35+) | Scoped strictly to guest `PackageManager` queries for verified microG packages without altering archive verification or package storage; **end-to-end sign-in & multi-OEM testing pending** |
+| **Android 16 Account & DroidGuard Compat** | Android 16 (API 36) | Includes `MicrogNativeBinderCompat`, `MicrogKeystoreCompat` (AndroidKeyStore platform algorithm restoration), and guest account bridge compatibility; bundled `microG Services` auto-install verified on Xiaomi 15 Pro (Android 16), while **full account sign-in & DroidGuard end-to-end flows remain pending** |
+| **Independent Build & App ID** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | Clean source build (local random `probe.p12` signs the probe APK, so builds are not byte-identical), pure-Java policy tests (17/17), and security audit passed; **Xiaomi 15 Pro (Android 16 / API 36)** passed cold install, microG auto-install, and **15/15 in-space preflight self-check (0 crashes)**; **Android 14 / 15 & broader multi-OEM matrix pending** |
 | **Google Play Real Billing** | Signature-verified Google Play in space | **Unverified**: real payment charging and receipt consumption have not been tested |
 | **Claude Google One-Tap Login** | Google One-Tap integrity checks | **In Progress**: integrity compatibility is tracked separately; use email Magic Link or verification code login in the meantime |
 
@@ -178,7 +178,7 @@ java -cp "$classes" io.github.flysky701.opencage.CheckPolicyTest
 
 ## Security, Third-Party Notices & License
 
-- **Security Boundaries & Reporting**: See [SECURITY.md](SECURITY.md) for sandbox boundaries, build input checks, APK signature enforcement, the `BinderHook` `@CriticalNative` known limitation, and private vulnerability reporting instructions.
+- **Security Boundaries & Reporting**: See [SECURITY.md](SECURITY.md) for sandbox boundaries, build input checks, APK signature enforcement, the zero-JNI `@CriticalNative` `BinderHook` design, and private vulnerability reporting instructions.
 - **Third-Party Notices & Checksums**: See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the bundled notice file [app/src/main/assets/bundle/NOTICE.txt](app/src/main/assets/bundle/NOTICE.txt).
 - **License**: Distributed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
 - **Issues & Feedback**: Report general bugs or feature requests via [GitHub Issues](https://github.com/Flysky701/ClaudeBox/issues). Keep security vulnerability details private as described in [SECURITY.md](SECURITY.md).

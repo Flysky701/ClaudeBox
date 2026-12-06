@@ -208,13 +208,82 @@ bool disableResourceLoading(JNIEnv *, jclass) {
     return true;
 }
 
+void setBinderUidContext(JNIEnv *env, jclass, jint host_uid, jint own_buid, jint user_id, jstring map_path) {
+    if (!env) return;
+    const char *path_chars = nullptr;
+    if (map_path) {
+        path_chars = env->GetStringUTFChars(map_path, nullptr);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            path_chars = nullptr;
+        }
+    }
+    BinderHook::setGuestContext(host_uid, own_buid, user_id, path_chars);
+    if (path_chars) {
+        env->ReleaseStringUTFChars(map_path, path_chars);
+    }
+}
+
+void clearBinderUidContext(JNIEnv *, jclass) {
+    BinderHook::clearGuestContext();
+}
+
+void updateBinderUidMap(JNIEnv *env, jclass, jstring map_path, jintArray pids_arr,
+                        jintArray user_ids_arr, jintArray buids_arr) {
+    if (!env || !map_path) return;
+    static_assert(sizeof(jint) == sizeof(int32_t), "jint must match int32_t");
+    const char *path_chars = env->GetStringUTFChars(map_path, nullptr);
+    if (!path_chars) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return;
+    }
+
+    jint *pids = nullptr;
+    jint *user_ids = nullptr;
+    jint *buids = nullptr;
+    uint32_t count = 0;
+
+    if (pids_arr && user_ids_arr && buids_arr) {
+        const jsize pid_len = env->GetArrayLength(pids_arr);
+        const jsize user_len = env->GetArrayLength(user_ids_arr);
+        const jsize buid_len = env->GetArrayLength(buids_arr);
+        jsize min_len = pid_len < user_len ? pid_len : user_len;
+        if (buid_len < min_len) min_len = buid_len;
+        if (min_len > 0) {
+            pids = env->GetIntArrayElements(pids_arr, nullptr);
+            user_ids = pids ? env->GetIntArrayElements(user_ids_arr, nullptr) : nullptr;
+            buids = user_ids ? env->GetIntArrayElements(buids_arr, nullptr) : nullptr;
+            if (env->ExceptionCheck()) {
+                env->ExceptionClear();
+            }
+            if (pids && user_ids && buids) {
+                count = static_cast<uint32_t>(min_len);
+            }
+        }
+    }
+
+    BinderHook::updateUidMap(path_chars,
+                             reinterpret_cast<const int32_t *>(pids),
+                             reinterpret_cast<const int32_t *>(user_ids),
+                             reinterpret_cast<const int32_t *>(buids),
+                             count);
+
+    if (buids) env->ReleaseIntArrayElements(buids_arr, buids, JNI_ABORT);
+    if (user_ids) env->ReleaseIntArrayElements(user_ids_arr, user_ids, JNI_ABORT);
+    if (pids) env->ReleaseIntArrayElements(pids_arr, pids, JNI_ABORT);
+    env->ReleaseStringUTFChars(map_path, path_chars);
+}
+
 static JNINativeMethod gMethods[] = {
-        {"disableHiddenApi",    "()Z",                               (void *) disableHiddenApi},
-        {"disableResourceLoading", "()Z",                            (void *) disableResourceLoading},
-        {"hideXposed",          "()V",                               (void *) hideXposed},
-        {"addIORule",           "(Ljava/lang/String;Ljava/lang/String;)V", (void *) addIORule},
-        {"enableIO",            "()V",                               (void *) enableIO},
-        {"init",                "(I)V",                              (void *) init},
+        {"disableHiddenApi",      "()Z",                                       (void *) disableHiddenApi},
+        {"disableResourceLoading", "()Z",                                      (void *) disableResourceLoading},
+        {"hideXposed",            "()V",                                       (void *) hideXposed},
+        {"addIORule",             "(Ljava/lang/String;Ljava/lang/String;)V",   (void *) addIORule},
+        {"enableIO",              "()V",                                       (void *) enableIO},
+        {"init",                  "(I)V",                                      (void *) init},
+        {"setBinderUidContext",   "(IIILjava/lang/String;)V",                  (void *) setBinderUidContext},
+        {"clearBinderUidContext", "()V",                                       (void *) clearBinderUidContext},
+        {"updateBinderUidMap",    "(Ljava/lang/String;[I[I[I)V",               (void *) updateBinderUidMap},
 };
 
 int registerNativeMethods(JNIEnv *env, const char *className,

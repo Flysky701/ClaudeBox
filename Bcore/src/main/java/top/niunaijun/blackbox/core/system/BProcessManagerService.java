@@ -13,6 +13,7 @@ import android.util.Log;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +22,7 @@ import java.util.Set;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.core.IBActivityThread;
+import top.niunaijun.blackbox.core.NativeCore;
 import top.niunaijun.blackbox.core.env.BEnvironment;
 import top.niunaijun.blackbox.core.system.notification.BNotificationManagerService;
 import top.niunaijun.blackbox.core.system.pm.BPackageManagerService;
@@ -82,7 +84,9 @@ public class BProcessManagerService implements ISystemService {
             app.userId = userId;
 
             bProcess.put(processName, app);
-            mPidsSelfLocked.add(app);
+            synchronized (mPidsSelfLocked) {
+                mPidsSelfLocked.add(app);
+            }
 
             synchronized (mProcessMap) {
                 mProcessMap.put(buid, bProcess);
@@ -90,11 +94,14 @@ public class BProcessManagerService implements ISystemService {
             if (!initAppProcessL(app)) {
                 
                 bProcess.remove(processName);
-                mPidsSelfLocked.remove(app);
+                synchronized (mPidsSelfLocked) {
+                    mPidsSelfLocked.remove(app);
+                }
                 app = null;
             } else if (app.pid <= 0) {
                 app.pid = getPid(BlackBoxCore.getContext(), ProxyManifest.getProcessName(app.bpid));
             }
+            syncBinderUidMapLocked();
         }
         return app;
     }
@@ -203,7 +210,10 @@ public class BProcessManagerService implements ISystemService {
                     mProcessMap.remove(record.buid);
                 }
             }
-            mPidsSelfLocked.remove(record);
+            synchronized (mPidsSelfLocked) {
+                mPidsSelfLocked.remove(record);
+            }
+            syncBinderUidMapLocked();
 
             removeProc(record);
             BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);
@@ -237,6 +247,7 @@ public class BProcessManagerService implements ISystemService {
                 mPidsSelfLocked.clear();
                 mPidsSelfLocked.addAll(tmp);
             }
+            syncBinderUidMapLocked();
         }
     }
 
@@ -271,6 +282,7 @@ public class BProcessManagerService implements ISystemService {
                     }
                 }
             }
+            syncBinderUidMapLocked();
         }
         if (!killedPids.isEmpty()) {
             long deadline = System.currentTimeMillis() + 500L;
@@ -373,8 +385,47 @@ public class BProcessManagerService implements ISystemService {
         FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));
     }
 
+    private void syncBinderUidMapLocked() {
+        try {
+            File mapFile = BEnvironment.getBinderUidMapFile();
+            File parent = mapFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                FileUtils.mkdirs(parent);
+            }
+            int[] pids;
+            int[] userIds;
+            int[] buids;
+            synchronized (mPidsSelfLocked) {
+                int size = mPidsSelfLocked.size();
+                pids = new int[size];
+                userIds = new int[size];
+                buids = new int[size];
+                int idx = 0;
+                for (ProcessRecord record : mPidsSelfLocked) {
+                    if (record != null && record.pid > 0 && record.buid > 0) {
+                        pids[idx] = record.pid;
+                        userIds[idx] = record.userId;
+                        buids[idx] = record.buid;
+                        idx++;
+                    }
+                }
+                if (idx < size) {
+                    pids = Arrays.copyOf(pids, idx);
+                    userIds = Arrays.copyOf(userIds, idx);
+                    buids = Arrays.copyOf(buids, idx);
+                }
+            }
+            NativeCore.updateBinderUidMap(mapFile.getAbsolutePath(), pids, userIds, buids);
+        } catch (Throwable t) {
+            Slog.w(TAG, "Failed to update binder UID map", t);
+        }
+    }
+
     @Override
     public void systemReady() {
         FileUtils.deleteDir(BEnvironment.getProcDir());
+        synchronized (mProcessLock) {
+            syncBinderUidMapLocked();
+        }
     }
 }

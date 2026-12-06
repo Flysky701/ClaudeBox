@@ -37,10 +37,18 @@ static constexpr uint32_t kAccEnum         = 0x4000;
 static constexpr uint32_t kAccPublicApi         = 0x10000000;
 static constexpr uint32_t kAccCorePlatformApi   = 0x20000000;
 static constexpr uint32_t kAccFastNative        = 0x00080000;
-static constexpr uint32_t kAccCriticalNative    = 0x00100000;
+// API 31+ (Android 12+): kAccCriticalNative moved to 0x00100000 (AOSP ART de0d0de0f4)
+// and 0x00200000 was repurposed as kAccNterpInvokeFastPathFlag.
+// API 26-30 (Android 8-11): kAccCriticalNative occupied 0x00200000.
+static constexpr uint32_t kAccCriticalNative     = 0x00100000;
+static constexpr uint32_t kAccCriticalNativePreS = 0x00200000;
 
 // API 31+ (Android 12)
 static constexpr uint32_t kAccNterpInvokeFastPathFlag = 0x00200000;
+
+static inline uint32_t GetCriticalNativeFlag(int api_level) {
+    return api_level >= __ANDROID_API_S__ ? kAccCriticalNative : kAccCriticalNativePreS;
+}
 
 // API 35+ (Android 15)
 static constexpr uint32_t kAccMustCountLocks    = 0x04000000;
