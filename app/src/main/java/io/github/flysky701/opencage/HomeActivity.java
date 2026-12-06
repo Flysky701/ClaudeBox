@@ -99,10 +99,7 @@ public final class HomeActivity extends Activity {
     private static final int PICK_FILE = 20;
     private static final String CHECK_REUSE_HOURS = "checkReuseHours";
     private static final String ACCOUNT_TARGET = "@accounts", LISTING_TARGET = "@listing", MICROG_TARGET = "@microg";
-    private static final String EMAIL_GUIDE = "推荐在空间内的 Claude 选择使用邮箱继续。使用官方邮件中的 Magic Link，"
-            + "或将官方提供的验证码填回空间内原登录页。若同机点邮件链接会跳到外部浏览器，"
-            + "可在另一台设备打开邮件，并在官方提供验证码时回原登录页输入。";
-    private static final String GOOGLE_LIMIT = "Claude 的 Google 一键登录受限于底层引擎完整性校验，实验推进中。";
+    private static final String LOGIN_GUIDE = "请在空间内的 Claude 中按官方登录页指引完成登录。";
 
     private enum Tone { SUCCESS, WARNING, DANGER, ACCENT, NEUTRAL }
 
@@ -127,6 +124,7 @@ public final class HomeActivity extends Activity {
     private boolean showChecks = true;
     private final HashSet<String> expandedChecks = new HashSet<>();
     private String homeQuery = "", importQuery = "", status = "", pendingTarget;
+    private Tone statusTone = Tone.NEUTRAL;
     private Checks live;
     private CheckReport report;
     private PreflightRunner runner;
@@ -226,17 +224,23 @@ public final class HomeActivity extends Activity {
         runJob(work, success, true);
     }
 
+    private void setStatus(String message, Tone tone) {
+        status = message == null ? "" : message;
+        statusTone = status.isEmpty() ? Tone.NEUTRAL : tone;
+    }
+
     private void runJob(Work work, String success, boolean refreshApps) {
         if (busy) return;
         busy = true;
         boolean hadStatus = !status.isEmpty();
-        status = "";
+        setStatus("", Tone.NEUTRAL);
         Page origin = page;
         if (!hadStatus && renderedPage == Page.SPACE && page == Page.SPACE) {
             updateWorkLabel();
         } else render();
         WORKER.execute(() -> {
             String message = success;
+            Tone outcome = success.isEmpty() ? Tone.NEUTRAL : Tone.SUCCESS;
             List<SpaceApps.App> snapshot = null;
             LaunchBlocked blocked = null;
             try {
@@ -245,19 +249,25 @@ public final class HomeActivity extends Activity {
             } catch (LaunchBlocked failure) {
                 blocked = failure;
             } catch (SpaceApps.Problem failure) {
-                message = failure.getMessage();
+                message = failure.getMessage() != null ? failure.getMessage() : "操作未完成，请检查空间状态后重试。";
+                outcome = Tone.DANGER;
             } catch (Exception failure) {
                 message = "操作未完成，请检查空间状态后重试。";
+                outcome = Tone.DANGER;
             }
             if (blocked == null && refreshApps) {
                 try {
                     snapshot = SpaceApps.list(getApplicationContext());
                 } catch (Exception unavailable) {
-                    if (message.equals(success)) message = "暂时无法读取空间内的应用。";
+                    if (outcome != Tone.DANGER) {
+                        message = "暂时无法读取空间内的应用。";
+                        outcome = Tone.DANGER;
+                    }
                 }
             }
             List<String> accountsSnapshot = blocked == null && refreshApps ? SpaceApps.googleAccounts() : null;
             String result = message;
+            Tone resultTone = outcome;
             List<SpaceApps.App> guestResult = snapshot;
             LaunchBlocked rejected = blocked;
             runOnUiThread(() -> {
@@ -273,7 +283,7 @@ public final class HomeActivity extends Activity {
                     } else render();
                     return;
                 }
-                status = result;
+                setStatus(result, resultTone);
                 if (page == Page.EXIT || page == Page.CHECKS || page == Page.SPACE || page == Page.GUIDE) refreshNetwork();
                 if (refreshApps) {
                     packagesKnown = guestResult != null;
@@ -494,7 +504,7 @@ public final class HomeActivity extends Activity {
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         if (!status.isEmpty()) {
-            statusBanner(body, status);
+            statusBanner(body, status, statusTone);
             gap(body, 14);
         }
         switch (page) {
@@ -799,7 +809,7 @@ public final class HomeActivity extends Activity {
         try {
             startActivityForResult(intent, PICK_FILE + kind.ordinal());
         } catch (ActivityNotFoundException unavailable) {
-            status = "手机上没有可用的文件选择器。";
+            setStatus("手机上没有可用的文件选择器。", Tone.DANGER);
             render();
         }
     }
@@ -854,8 +864,7 @@ public final class HomeActivity extends Activity {
                 () -> requestLaunch(ACCOUNT_TARGET));
         if (!has(STORE)) option(box, "play", "准备 Google Play", null, () -> openPage(Page.ADD));
         gap(body, 16);
-        note(body, EMAIL_GUIDE);
-        note(body, GOOGLE_LIMIT);
+        note(body, LOGIN_GUIDE);
     }
 
     private void guidePage() {
@@ -875,9 +884,8 @@ public final class HomeActivity extends Activity {
         gap(body, 20);
         LinearLayout account = settingsSection("在空间内使用 Claude");
         option(account, "plus", "安装原版 Claude", "从空间商店安装，或导入官方分包归档。", () -> openPage(Page.ADD));
-        option(account, "user", "使用邮箱登录", EMAIL_GUIDE, null);
+        option(account, "user", "登录 Claude", LOGIN_GUIDE, null);
         gap(body, 8);
-        note(body, GOOGLE_LIMIT);
         note(body, "订阅由 Claude 内的 Google Play 面板处理，套餐状态以 Claude 内显示为准。");
     }
 
@@ -1502,7 +1510,7 @@ public final class HomeActivity extends Activity {
         try {
             startActivity(new Intent(Settings.ACTION_VPN_SETTINGS));
         } catch (ActivityNotFoundException unavailable) {
-            status = "请从手机系统设置打开 VPN。";
+            setStatus("请从手机系统设置打开 VPN。", Tone.DANGER);
             render();
         }
     }
@@ -1684,15 +1692,19 @@ public final class HomeActivity extends Activity {
         parent.addView(view);
     }
 
-    private void statusBanner(LinearLayout parent, String value) {
+    private void statusBanner(LinearLayout parent, String value, Tone tone) {
         LinearLayout card = row();
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        int accent = toneColor(tone);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.accentTint);
+        bg.setColor(toneFill(tone));
         bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), withAlpha(theme.accent, theme.dark ? 0x55 : 0x38));
+        bg.setStroke(dp(1), tone == Tone.NEUTRAL
+                ? theme.line : withAlpha(accent, theme.dark ? 0x55 : 0x38));
         card.setBackground(bg);
-        card.addView(icon("info", 18, theme.accent));
+        String symbol = tone == Tone.SUCCESS ? "check"
+                : tone == Tone.DANGER ? "alert" : "info";
+        card.addView(icon(symbol, 18, accent));
         TextView msg = text(value, 13, theme.ink, false);
         msg.setPadding(dp(10), 0, 0, 0);
         card.addView(msg, weight());

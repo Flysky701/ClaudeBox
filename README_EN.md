@@ -95,7 +95,7 @@ flowchart TD
    - Obtain official packages independently and import signature-verified Google Play alongside the full version-matched Claude ARM64 Split APKs from installed apps or local files.
 5. **Run Preflight Check & Launch**
    - Run the in-space **Preflight Check** from the home screen or Checks page and confirm all required checks pass before launching Claude.
-   - When signing in to Claude, email login via the official **Magic Link** or verification code is recommended.
+   - Sign in to Claude inside the space following its official login screen.
 
 ---
 
@@ -109,7 +109,7 @@ flowchart TD
 | **Android 16 Account & DroidGuard Compat** | Android 16 (API 36) | Includes `MicrogNativeBinderCompat`, `MicrogKeystoreCompat` (AndroidKeyStore platform algorithm restoration), and guest account bridge compatibility; bundled `microG Services` auto-install verified on Xiaomi 15 Pro (Android 16), while **full account sign-in & DroidGuard end-to-end flows remain pending** |
 | **Independent Build & App ID** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | Clean source build (local random `probe.p12` signs the probe APK, so builds are not byte-identical), pure-Java policy tests (17/17), and security audit passed; **Xiaomi 15 Pro (Android 16 / API 36)** passed cold install, microG auto-install, and **15/15 in-space preflight self-check (0 crashes)**; **Android 14 / 15 & broader multi-OEM matrix pending** |
 | **Google Play Real Billing** | Signature-verified Google Play in space | **Unverified**: real payment charging and receipt consumption have not been tested |
-| **Claude Google One-Tap Login** | Google One-Tap integrity checks | **In Progress**: integrity compatibility is tracked separately; use email Magic Link or verification code login in the meantime |
+| **Claude Google One-Tap Login** | Google One-Tap / Play Integrity | **Environment-dependent**: depends on the device and Play Integrity attestation environment; behavior varies across devices and requires real-device verification |
 
 ---
 

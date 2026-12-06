@@ -14,7 +14,7 @@ ClaudeBox 无需 Root。来宾进程和宿主在同一 Android 应用沙箱内�
 
 - **构建、审计与真机。** ClaudeBox `1.0.0-rc.1`（`versionCode = 10001`，应用 ID `io.github.flysky701.claudebox`，自检探针包名 `io.github.flysky701.claudebox.preflightprobe`）已完成从源码独立构建（干净构建会在本地生成随机 `probe.p12` 用于签名自检探针，故非字节级完全一致构建）、纯 Java 规则单测、符号审计与安全审计；并在 **Xiaomi 15 Pro（Android 16 / API 36，ARM64）** 上通过冷安装、内置 `microG Services` 自动安装及空间内自检探针 **15 / 15 通过（0 崩溃）** 实测。Android 14 / 15 与更多 OEM 机型的 Android 16 适配仍待真机实测。[应用构建配置](app/build.gradle)
 - **Google Play 结算。** 真实 Google Play 扣款和收据核销尚未验证。
-- **Claude 登录。** Claude 的 Google 一键登录完整性校验仍在单独推进。
+- **Claude 登录。** 空间内的 Claude 登录依赖官方客户端流程；其中 Google 一键登录依赖设备与 Play Integrity 完整性校验环境，不同设备须分别实测。
 
 ## 构建输入校验
 

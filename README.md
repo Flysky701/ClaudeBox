@@ -95,7 +95,7 @@ flowchart TD
    - 由设备所有者自行获取原版安装包，通过 ClaudeBox 的应用导入入口（从设备已安装应用或本地文件）导入经官方签名校验的 Google Play 以及同版本原签名的完整 Claude ARM64 分包。
 5. **完成空间自检并启动 Claude**
    - 在首页或 **「启动自检」** 页面运行空间自检，确认权限限制、VPN 覆盖、出口绑定及隔离项全部通过后再启动 Claude。
-   - 登录 Claude 时，推荐使用**邮箱登录**，通过官方邮件中的 **Magic Link** 或在登录页输入官方验证码完成认证。
+   - 启动后，请在空间内的 Claude 中按官方登录页指引完成登录。
 
 ---
 
@@ -109,7 +109,7 @@ flowchart TD
 | **Android 16 账户与 DroidGuard 兼容** | Android 16（API 36） | 包含 `MicrogNativeBinderCompat`、`MicrogKeystoreCompat`（恢复 AndroidKeyStore 平台算法）与空间账户桥接兼容；内置 `microG Services` 自动安装已在 Xiaomi 15 Pro（Android 16）验证通过，**完整账户登录与 DroidGuard 端到端链路待真机实测** |
 | **独立版本构建与包名** | `1.0.0-rc.1` · `io.github.flysky701.claudebox` | 已完成干净源码构建（本地随机生成 `probe.p12` 签名自检探针，非字节级完全一致构建）、纯 Java 规则单测（17/17）、安全审计，并在 **Xiaomi 15 Pro（Android 16 / API 36）** 通过冷安装、microG 自动安装及 **15/15 空间自检（0 崩溃）**；**Android 14 / 15 与多 OEM 真机矩阵待实测** |
 | **Google Play 真实结算** | 空间内签名校验 Google Play | **未验证**：真实扣款与收据核销尚未实测 |
-| **Claude Google 一键登录** | Google One-Tap 完整性校验 | **推进中**：完整性校验仍在单独推进，现阶段请使用邮箱 Magic Link 或验证码登录 |
+| **Claude Google 一键登录** | Google One-Tap / Play Integrity | **环境相关**：依赖设备与 Play Integrity 完整性校验结果，不同机型与环境行为须分别实测 |
 
 ---
 
