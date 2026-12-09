@@ -9,9 +9,14 @@
 [简体中文](README.md) | English
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](https://github.com/Flysky701/ClaudeBox/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/Version-v1.0.0--rc.1-D97757.svg)](https://github.com/Flysky701/ClaudeBox/releases)
+[![Release](https://img.shields.io/badge/Release-v1.0.0--rc.1-D97757.svg)](https://github.com/Flysky701/ClaudeBox/releases/latest)
 [![Platform](https://img.shields.io/badge/Android%2014%E2%80%9316%20%C2%B7%20ARM64-2B7A57.svg)](https://github.com/Flysky701/ClaudeBox)
 [![No Root](https://img.shields.io/badge/No%20Root-4B5563.svg)](https://github.com/Flysky701/ClaudeBox)
+
+<br>
+
+[![Download APK](https://img.shields.io/badge/Download-ClaudeBox%20ARM64%20APK-D97757?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Flysky701/ClaudeBox/releases/latest/download/ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk)
+[![GitHub Releases](https://img.shields.io/badge/Releases-Latest%20Release-1C1B19?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Flysky701/ClaudeBox/releases/latest)
 
 </div>
 
@@ -23,6 +28,17 @@ ClaudeBox is an independently built, open-source on-device Android isolation con
 > - Neither this repository nor any built APK distributes proprietary APKs such as Google Play or Claude; device owners must obtain and import those packages independently.
 > - Open-source build components (`microG Services`, `ByteHook`, and `ShadowHook`) are version-pinned and verified against recorded SHA-256 digests (see [bundle.lock.json](bundle.lock.json) and [rebuild.py](rebuild.py)).
 > - Due to container compatibility constraints, the app uses `targetSdk = 28` along with native PLT/Inline hooks and process isolation, which some security scanners or Play Protect may flag as false positives. Guest and host processes share the same Android app sandbox and UID, so isolation is bounded by that sandbox. See [SECURITY.md](SECURITY.md) for full details.
+
+---
+
+## Download & Install
+
+- **Direct Signed APK Download (ARM64, ready to install)**: [`ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk`](https://github.com/Flysky701/ClaudeBox/releases/latest/download/ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk)
+- **Release Notes & All Versions**: [GitHub Releases (Latest)](https://github.com/Flysky701/ClaudeBox/releases/latest)
+- **Verification Digests (`v1.0.0-rc.1`)**:
+  - APK SHA-256: `bae1ae7d7a91fe19475459d830c036a345dcc092e164ff2f10cd804136c0d4c3`
+  - Official Release Signing Cert SHA-256: `2a93932abd69c992e3f3977c4f88e6c5ac2f74559e1f266e26d6430b2ed7d223`
+- If a self-signed or debug-signed build is already installed, uninstall it before installing the official signed APK; future official releases will keep the same signing key for seamless in-place upgrades. Prefer to build yourself? See [Build from Source](#build-from-source).
 
 ---
 
@@ -85,7 +101,7 @@ flowchart TD
 
 1. **Prerequisites**
    - An **Android 14–16 (ARM64 / `arm64-v8a`)** device (no root required).
-   - Build and sign the ClaudeBox APK from source, install it, and keep sensitive permissions (such as Phone) denied.
+   - Download and install the signed [`ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk`](https://github.com/Flysky701/ClaudeBox/releases/latest/download/ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk) from [GitHub Releases](https://github.com/Flysky701/ClaudeBox/releases/latest) (or [build and sign from source](#build-from-source)), and keep sensitive permissions (such as Phone) denied.
    - In Android system VPN settings, enable **Always-on VPN** and **Block connections without VPN**, ensuring your VPN covers `io.github.flysky701.claudebox`.
 2. **Connect VPN & Bind Exit IP**
    - Connect your VPN, open ClaudeBox, and go to **Exit Binding** to verify your public IPv4 address and lock the corresponding region and timezone (or apply manual language/timezone overrides if desired).

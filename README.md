@@ -9,9 +9,14 @@
 简体中文 | [English](README_EN.md)
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](https://github.com/Flysky701/ClaudeBox/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/Version-v1.0.0--rc.1-D97757.svg)](https://github.com/Flysky701/ClaudeBox/releases)
+[![Release](https://img.shields.io/badge/Release-v1.0.0--rc.1-D97757.svg)](https://github.com/Flysky701/ClaudeBox/releases/latest)
 [![Platform](https://img.shields.io/badge/Android%2014%E2%80%9316%20%C2%B7%20ARM64-2B7A57.svg)](https://github.com/Flysky701/ClaudeBox)
 [![No Root](https://img.shields.io/badge/No%20Root-4B5563.svg)](https://github.com/Flysky701/ClaudeBox)
+
+<br>
+
+[![立即下载 APK](https://img.shields.io/badge/%E7%AB%8B%E5%8D%B3%E4%B8%8B%E8%BD%BD-ClaudeBox%20ARM64%20APK-D97757?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Flysky701/ClaudeBox/releases/latest/download/ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk)
+[![GitHub Releases](https://img.shields.io/badge/Releases-%E6%9F%A5%E7%9C%8B%E5%8F%91%E5%B8%83%E9%A1%B5-1C1B19?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Flysky701/ClaudeBox/releases/latest)
 
 </div>
 
@@ -23,6 +28,17 @@ ClaudeBox 是一个从公开源码独立构建的 Android 本机隔离容器，�
 > - 本仓库与构建生成的安装包**绝不分发** Google Play、Claude 等任何专有 APK；上述应用须由设备所有者自行获取并导入。
 > - 构建引入的开源组件（`microG Services`、`ByteHook`、`ShadowHook`）均锁定版本并校验 SHA-256（见 [bundle.lock.json](bundle.lock.json) 与 [rebuild.py](rebuild.py)）。
 > - 受容器兼容机制影响，应用采用 `targetSdk = 28` 并使用原生 PLT/Inline Hook 与进程隔离技术，部分系统安全管家或 Play Protect 可能产生误报；来宾与宿主共用同一 Android 应用沙箱与 UID，隔离能力限于该沙箱边界。详情请参阅 [SECURITY.md](SECURITY.md)。
+
+---
+
+## 下载与安装
+
+- **直接下载已签名 APK（ARM64，下载即装）**：[`ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk`](https://github.com/Flysky701/ClaudeBox/releases/latest/download/ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk)
+- **查看发布说明与历史版本**：[GitHub Releases (Latest)](https://github.com/Flysky701/ClaudeBox/releases/latest)
+- **校验信息（`v1.0.0-rc.1`）**：
+  - APK SHA-256：`bae1ae7d7a91fe19475459d830c036a345dcc092e164ff2f10cd804136c0d4c3`
+  - 官方发布签名证书 SHA-256：`2a93932abd69c992e3f3977c4f88e6c5ac2f74559e1f266e26d6430b2ed7d223`
+- 如设备此前装过自签或调试版，请先卸载旧签名包再安装；后续官方版本将沿用同一发布签名支持直接覆盖升级。如需自行审计编译，见文末 [从源码构建](#从源码构建)。
 
 ---
 
@@ -85,7 +101,7 @@ flowchart TD
 
 1. **准备环境**
    - 一台运行 **Android 14–16（ARM64 / `arm64-v8a`）** 的设备，无需 Root。
-   - 自行从源码编译并签名安装 ClaudeBox APK；保持不授予 ClaudeBox 电话等敏感权限。
+   - 从 [GitHub Releases](https://github.com/Flysky701/ClaudeBox/releases/latest) 直接下载已签名的 [`ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk`](https://github.com/Flysky701/ClaudeBox/releases/latest/download/ClaudeBox-v1.0.0-rc.1-arm64-v8a.apk) 安装（或自行 [从源码构建](#从源码构建) 并签名安装）；保持不授予 ClaudeBox 电话等敏感权限。
    - 建议在系统 VPN 设置中同时开启 **「始终开启 VPN」** 与 **「屏蔽未使用 VPN 的连接」**，并确认 VPN 规则覆盖 `io.github.flysky701.claudebox`。
 2. **连接 VPN 并绑定出口 IP**
    - 先启用可用 VPN，打开 ClaudeBox 进入 **「出口绑定」** 页面，核对当前公网 IPv4 并锁定出口地区与时区；如有需要，可手动覆盖空间语言和时区。
